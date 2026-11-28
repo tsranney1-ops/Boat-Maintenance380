@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Boat Maint" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Boat Maintenance Tracker — Twin Diesel + Genset</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
+      --primary: #0ea5e9; --primary-hover: #0284c7; --accent: #14b8a6;
+      --danger: #ef4444; --warning: #f59e0b; --success: #22c55e; --genset: #a78bfa;
+      --text: #f1f5f9; --text-muted: #94a3b8; --border: #475569; --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      min-height: 100vh; min-height: 100dvh;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Prevent iOS zoom on focus — inputs must be ≥16px */
+    input, select, textarea, button {
+      font-size: 16px !important;
+      max-width: 100%;
+    }
+    input, select, textarea {
+      border-radius: 10px;
+      min-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    textarea { min-height: 88px; }
+    button {
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+    button.small { min-height: 36px; }
+    .main-tabs {
+      position: sticky; top: 0; z-index: 50;
+      -webkit-overflow-scrolling: touch;
+      overflow-x: auto;
+      flex-wrap: nowrap !important;
+    }
+    .main-tab { white-space: nowrap; flex-shrink: 0; min-height: 44px; }
+    .modal {
+      max-height: min(90vh, 90dvh);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+      max-width: 520px;
+    }
+    .modal-overlay {
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      align-items: flex-start;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .header-actions button { min-height: 40px; }
+    .iphone-tip {
+      background: rgba(14, 165, 233, 0.15); border: 1px solid var(--primary);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.9rem;
+    }
+    .iphone-tip strong { color: var(--primary); }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    header h1 span { color: var(--primary); }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: var(--primary); color: white; border: none; padding: 10px 18px;
+      border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--surface2); color: var(--text); }
+    button.secondary:hover { background: var(--border); }
+    button.danger { background: var(--danger); }
+    button.small { padding: 6px 12px; font-size: 0.85rem; }
+    button.success { background: var(--success); }
+    .main-tabs {
+      display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface);
+      padding: 5px; border-radius: 12px; flex-wrap: wrap;
+    }
+    .main-tab {
+      padding: 10px 14px; border-radius: 8px; background: transparent;
+      color: var(--text-muted); font-weight: 600; cursor: pointer; border: none; font-size: 0.9rem;
+    }
+    .main-tab.active { background: var(--primary); color: white; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: var(--primary); }
+    .form-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-row label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+    input, select, textarea {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 8px; font-size: 0.95rem; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .stat {
+      background: var(--surface); border-radius: var(--radius); padding: 14px;
+      text-align: center; border: 1px solid var(--border);
+    }
+    .stat .value { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+    .stat .label { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+    .badge.soon { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .badge.overdue { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .badge.open { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .badge.inprogress { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .badge.closed { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+    .badge.low { background: rgba(148, 163, 184, 0.2); color: var(--text-muted); }
+    .badge.medium { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .badge.high { background: rgba(239, 68, 68, 0.25); color: #f87171; }
+    .badge.critical { background: rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .empty { text-align: center; padding: 36px 20px; color: var(--text-muted); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); padding: 24px;
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      border: 1px solid var(--border);
+    }
+    .modal h3 { margin-bottom: 18px; font-size: 1.25rem; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .hidden { display: none !important; }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .filter-bar select, .filter-bar input { width: auto; min-width: 110px; }
+    .engine-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .engine-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .engine-row-3 { grid-template-columns: 1fr; } }
+    .engine-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .engine-tag.port { background: rgba(20, 184, 166, 0.15); color: var(--accent); }
+    .engine-tag.stbd { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .engine-tag.both { background: rgba(14, 165, 233, 0.2); color: var(--primary); }
+    .engine-tag.genset { background: rgba(167, 139, 250, 0.2); color: var(--genset); }
+    .engine-tag.na { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+    footer { margin-top: 40px; text-align: center; color: var(--text-muted); font-size: 0.85rem; padding-bottom: 20px; }
+    .quick-schedules { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .hours-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 12px 0; }
+    @media (max-width: 500px) { .hours-grid { grid-template-columns: 1fr; } }
+    .hours-box { background: var(--bg); padding: 12px; border-radius: 8px; text-align: center; }
+    .hours-box .lbl { font-size: 0.75rem; color: var(--text-muted); }
+    .hours-box .val { font-size: 1.2rem; font-weight: 700; }
+    .serials {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      margin-top: 12px; font-size: 0.85rem;
+    }
+    @media (max-width: 500px) { .serials { grid-template-columns: 1fr; } }
+    .serial-box {
+      background: var(--bg); padding: 10px; border-radius: 8px; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .serial-box .lbl { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; }
+    .serial-box .val { font-weight: 600; font-size: 0.9rem; word-break: break-all; }
+    .checklist-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .checklist-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .checklist-card:hover { border-color: var(--primary); }
+    .checklist-card h3 { font-size: 1.05rem; margin-bottom: 6px; color: var(--primary); }
+    .checklist-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px; }
+    .checklist-card .meta { font-size: 0.8rem; color: var(--text-muted); }
+    .cl-item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cl-item:last-child { border-bottom: none; }
+    .cl-item input[type="checkbox"] {
+      width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+    }
+    .cl-item label { flex: 1; cursor: pointer; font-size: 0.95rem; }
+    .cl-item.done label { text-decoration: line-through; color: var(--text-muted); }
+    .cl-section {
+      margin-top: 18px; margin-bottom: 8px; font-size: 0.85rem; font-weight: 700;
+      color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .cl-progress { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 12px 0 18px; }
+    .cl-progress-bar { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+    .cl-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+    .disc-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .disc-card.closed { opacity: 0.72; }
+    .disc-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .disc-title { font-weight: 700; font-size: 1.05rem; }
+    .disc-meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+    .photo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+    .photo-thumb {
+      width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
+      border: 1px solid var(--border); cursor: pointer; background: var(--bg);
+    }
+    .photo-thumb:hover { border-color: var(--primary); }
+    .photo-input-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; background: var(--surface2); border-radius: 8px;
+      cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--text);
+    }
+    .photo-input-label:hover { background: var(--border); }
+    .photo-preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .photo-preview-item { position: relative; }
+    .photo-preview-item button {
+      position: absolute; top: -6px; right: -6px; width: 22px; height: 22px;
+      border-radius: 50%; padding: 0; font-size: 12px; line-height: 22px;
+      background: var(--danger); color: white; border: none; cursor: pointer;
+    }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+    .lightbox-close {
+      position: absolute; top: 16px; right: 16px; background: var(--surface2);
+      color: white; border: none; padding: 10px 16px; border-radius: 8px;
+      font-weight: 600; cursor: pointer;
+    }
+    .disc-action {
+      background: rgba(34, 197, 94, 0.08); border-left: 3px solid var(--success);
+      padding: 10px 12px; margin-top: 10px; border-radius: 0 8px 8px 0; font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚓ <span>Twin Diesel + Genset</span> Tracker</h1>
+      <div class="header-actions">
+        <button class="secondary" onclick="exportData()">Export JSON</button>
+        <button onclick="exportCSV()" title="Download spreadsheets for Excel / Google Sheets">⬇ Export CSV</button>
+        <button onclick="printMaintenanceReport()" title="Printable report for your permanent log book">🖨 Print Report</button>
+        <button class="secondary" onclick="openModal('import')">Import</button>
+        <button class="secondary" onclick="openModal('profile')">Edit Boat</button>
+      </div>
+    </header>
+
+    <div class="main-tabs">
+      <button class="main-tab active" data-panel="dashboard" onclick="switchPanel('dashboard')">Dashboard</button>
+      <button class="main-tab" data-panel="equipment" onclick="switchPanel('equipment')">Equipment</button>
+      <button class="main-tab" data-panel="discrepancies" onclick="switchPanel('discrepancies')">Discrepancies</button>
+      <button class="main-tab" data-panel="checklists" onclick="switchPanel('checklists')">Checklists</button>
+      <button class="main-tab" data-panel="schedule" onclick="switchPanel('schedule')">Schedules</button>
+      <button class="main-tab" data-panel="history" onclick="switchPanel('history')">History</button>
+    </div>
+
+    <div class="panel active" id="panel-dashboard">
+      <div class="iphone-tip" id="iphoneTip">
+        <strong>iPhone:</strong> For best results open this page in <strong>Safari</strong>, then tap
+        Share → <strong>Add to Home Screen</strong>. Data stays on this phone. Use Export JSON to back up or move to another device.
+        <button type="button" class="small secondary" style="margin-top:8px;" onclick="document.getElementById('iphoneTip').style.display='none'">Dismiss</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="grid">
+        <div class="card">
+          <h2>🚤 Your Boat</h2>
+          <div id="boatSummary"><p class="empty">No boat details yet. Click “Edit Boat”.</p></div>
+        </div>
+        <div class="card">
+          <h2>✅ Log Completed Work</h2>
+          <form id="logForm" onsubmit="addLog(event)">
+            <div class="form-row">
+              <label>Task / Description</label>
+              <input type="text" id="logTask" required placeholder="e.g. Changed genset oil & filter" />
+            </div>
+            <div class="form-row">
+              <label>Category</label>
+              <select id="logCategory">
+                <option>Engine – Port</option><option>Engine – Starboard</option><option>Engine – Both</option>
+                <option>Generator</option><option>Fuel System</option><option>Cooling System</option>
+                <option>Hull & Bottom</option><option>Electrical</option><option>Plumbing</option>
+                <option>Safety Gear</option><option>Running Gear / Props</option><option>Interior</option>
+                <option>Discrepancy</option><option>Corrective Action</option><option>Checklist</option><option>Other</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Applies to</label>
+              <select id="logEngine">
+                <option value="both">Main engines (Both / N/A)</option>
+                <option value="port">Port engine only</option>
+                <option value="stbd">Starboard engine only</option>
+                <option value="genset">Generator</option>
+                <option value="na">Whole boat / Other</option>
+              </select>
+            </div>
+            <div class="engine-row">
+              <div class="form-row"><label>Date</label><input type="date" id="logDate" required /></div>
+              <div class="form-row"><label>Cost ($)</label><input type="number" id="logCost" min="0" step="0.01" placeholder="0.00" /></div>
+            </div>
+            <div class="engine-row-3">
+              <div class="form-row"><label>Port Hours</label><input type="number" id="logPortHours" min="0" step="0.1" /></div>
+              <div class="form-row"><label>Stbd Hours</label><input type="number" id="logStbdHours" min="0" step="0.1" /></div>
+              <div class="form-row"><label>Genset Hours</label><input type="number" id="logGensetHours" min="0" step="0.1" /></div>
+            </div>
+            <div class="form-row">
+              <label>Receipt photos</label>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <label class="photo-input-label" style="background:var(--primary);color:#fff;">
+                  📷 Take / Add receipt photo
+                  <input type="file" id="logPhoto" accept="image/*" capture="environment" multiple class="hidden" onchange="previewLogPhotos(event)" />
+                </label>
+                <label class="photo-input-label">
+                  🖼 Choose from gallery
+                  <input type="file" id="logPhotoGallery" accept="image/*" multiple class="hidden" onchange="previewLogPhotos(event)" />
+                </label>
+              </div>
+              <div class="photo-preview-list" id="logPhotoPreview"></div>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Photos are compressed and stored in this browser. Export JSON to back them up.</p>
+            </div>
+            <div class="form-row">
+              <label>Notes / Parts used</label>
+              <textarea id="logNotes" placeholder="Filters, oil type, observations..."></textarea>
+            </div>
+            <button type="submit" style="width:100%">Add to Log</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-equipment">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <h2 style="margin:0;">🔧 Equipment Inventory</h2>
+          <button onclick="openModal('equipment')">+ Add Equipment</button>
+        </div>
+        <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:14px;">
+          Track make, model, serial number, and location for engines, genset, pumps, electronics, and other gear.
+        </p>
+        <div class="filter-bar">
+          <select id="equipFilterCategory" onchange="renderEquipment()">
+            <option value="">All Categories</option>
+            <option>Propulsion</option>
+            <option>Generator</option>
+            <option>Electrical</option>
+            <option>Pumps</option>
+            <option>Navigation / Electronics</option>
+            <option>Safety</option>
+            <option>HVAC / Refrigeration</option>
+            <option>Plumbing</option>
+            <option>Deck / Rigging</option>
+            <option>Other</option>
+          </select>
+          <input type="search" id="equipSearch" placeholder="Search name, make, model, serial, location…" oninput="renderEquipment()" />
+        </div>
+        <div id="equipmentList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-discrepancies">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <h2 style="margin:0;">⚠️ Discrepancy List</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="secondary" onclick="showPartsToolsReport()">Parts &amp; Tools Report</button>
+            <button onclick="openModal('discrepancy')">+ Add Discrepancy</button>
+          </div>
+        </div>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">
+          Log issues found during inspections or operation. Track severity, status, tools, parts, and corrective actions.
+        </p>
+        <div id="discCostSummary" style="margin-bottom:16px; font-size:0.95rem;"></div>
+        <div id="partsToolsReport" style="display:none;margin-bottom:16px;"></div>
+        <div class="filter-bar">
+          <select id="discFilterStatus" onchange="renderDiscrepancies()">
+            <option value="">All Statuses</option>
+            <option value="open">Open</option>
+            <option value="inprogress">In Progress</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select id="discFilterSeverity" onchange="renderDiscrepancies()">
+            <option value="">All Severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="discFilterSystem" onchange="renderDiscrepancies()">
+            <option value="">All Systems</option>
+            <option value="port">Port Engine</option>
+            <option value="stbd">Starboard Engine</option>
+            <option value="genset">Generator</option>
+            <option value="fuel">Fuel System</option>
+            <option value="cooling">Cooling</option>
+            <option value="electrical">Electrical</option>
+            <option value="hull">Hull / Bottom</option>
+            <option value="running">Running Gear</option>
+            <option value="safety">Safety</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div id="discrepancyList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-checklists">
+      <div id="checklistHome">
+        <div class="card" style="margin-bottom:20px;">
+          <h2>✅ Maintenance Checklists</h2>
+          <p style="color:var(--text-muted); font-size:0.95rem;">Templates for twin-diesel boats with generators. Tick items and log when complete.</p>
+        </div>
+        <div class="checklist-grid" id="checklistTemplates"></div>
+      </div>
+      <div id="checklistActive" class="hidden">
+        <div class="card">
+          <div class="cl-header">
+            <div>
+              <button class="small secondary" onclick="closeChecklist()">← Back</button>
+              <h2 id="clTitle" style="margin:12px 0 4px;"></h2>
+              <p id="clDesc" style="color:var(--text-muted); font-size:0.9rem;"></p>
+            </div>
+            <div style="text-align:right;">
+              <div id="clCount" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:8px;"></div>
+              <button class="success" onclick="completeChecklist()">Mark Complete & Log</button>
+            </div>
+          </div>
+          <div class="cl-progress"><div class="cl-progress-bar" id="clProgressBar" style="width:0%"></div></div>
+          <div id="clItems"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-schedule">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <h2 style="margin:0;">📅 Scheduled / Recurring Maintenance</h2>
+          <button onclick="openModal('schedule')">+ Add Schedule</button>
+        </div>
+        <div class="quick-schedules">
+          <button class="small secondary" onclick="addQuickSchedule('oil')">+ Oil Change (Mains)</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetOil')">+ Westerbeke Oil (100h)</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetFuel')">+ Westerbeke Fuel Filter (250h)</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetZinc')">+ Genset Zinc Anode</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetImpeller')">+ Genset Impeller (250h)</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetCoolant')">+ Genset Coolant (500h)</button>
+          <button class="small secondary" onclick="addQuickSchedule('gensetHoses')">+ Genset Hoses</button>
+          <button class="small secondary" onclick="addQuickSchedule('zincs')">+ Hull Zincs</button>
+          <button class="small secondary" onclick="addQuickSchedule('impellers')">+ Main Impellers</button>
+          <button class="small secondary" onclick="addQuickSchedule('fuel')">+ Fuel Filters</button>
+          <button class="small secondary" onclick="addQuickSchedule('bottom')">+ Bottom Paint</button>
+        </div>
+        <div id="scheduleList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-history">
+      <div class="card">
+        <h2>📋 Maintenance History</h2>
+        <div class="filter-bar">
+          <select id="filterCategory" onchange="renderHistory()">
+            <option value="">All Categories</option>
+            <option>Engine – Port</option><option>Engine – Starboard</option><option>Engine – Both</option>
+            <option>Generator</option><option>Fuel System</option><option>Cooling System</option>
+            <option>Hull & Bottom</option><option>Electrical</option><option>Plumbing</option>
+            <option>Safety Gear</option><option>Running Gear / Props</option><option>Interior</option>
+            <option>Discrepancy</option><option>Corrective Action</option><option>Checklist</option><option>Other</option>
+          </select>
+          <select id="filterEngine" onchange="renderHistory()">
+            <option value="">All</option>
+            <option value="port">Port</option><option value="stbd">Starboard</option>
+            <option value="both">Both mains</option><option value="genset">Generator</option>
+            <option value="na">Other</option>
+          </select>
+          <input type="search" id="filterSearch" placeholder="Search..." oninput="renderHistory()" />
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <footer>Twin diesel + genset · Serial numbers · Discrepancies + corrective actions · Checklists · Local storage</footer>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-overlay" id="modal-profile">
+    <div class="modal">
+      <h3>Boat Profile — Twin Diesel + Genset</h3>
+      <form id="profileForm" onsubmit="saveProfile(event)">
+        <div class="form-row"><label>Boat Name</label><input type="text" id="boatName" required placeholder="e.g. Sea Breeze" /></div>
+        <div class="form-row"><label>Make / Model / Type</label><input type="text" id="boatType" placeholder="e.g. 2015 Prestige 500" /></div>
+        <div class="engine-row">
+          <div class="form-row"><label>Year</label><input type="number" id="boatYear" min="1900" max="2030" /></div>
+          <div class="form-row"><label>Hull ID / Registration</label><input type="text" id="boatHull" /></div>
+        </div>
+        <div class="form-row">
+          <label>US Coast Guard Number (Official / Documentation #)</label>
+          <input type="text" id="boatUscg" placeholder="e.g. 1234567" />
+        </div>
+        <div class="form-row"><label>Main Engines (Make / Model)</label><input type="text" id="boatEngines" placeholder="e.g. Volvo Penta D6-370" /></div>
+        <div class="engine-row">
+          <div class="form-row"><label>Port Engine Serial #</label><input type="text" id="boatPortSerial" placeholder="Port serial number" /></div>
+          <div class="form-row"><label>Starboard Engine Serial #</label><input type="text" id="boatStbdSerial" placeholder="Starboard serial number" /></div>
+        </div>
+        <div class="form-row"><label>Generator (Make / Model / kW)</label><input type="text" id="boatGenset" placeholder="e.g. Westerbeke 12.6 kW" /></div>
+        <div class="form-row"><label>Generator Serial #</label><input type="text" id="boatGensetSerial" placeholder="Genset serial number" /></div>
+        <div class="engine-row-3">
+          <div class="form-row"><label>Port Engine Hours</label><input type="number" id="boatPortHours" min="0" step="0.1" required /></div>
+          <div class="form-row"><label>Starboard Hours</label><input type="number" id="boatStbdHours" min="0" step="0.1" required /></div>
+          <div class="form-row"><label>Genset Hours</label><input type="number" id="boatGensetHours" min="0" step="0.1" required /></div>
+        </div>
+        <div class="form-row"><label>Notes</label><textarea id="boatNotes" placeholder="Transmission, known issues..."></textarea></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeModal('profile')">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Schedule Modal -->
+  <div class="modal-overlay" id="modal-schedule">
+    <div class="modal">
+      <h3>Add Scheduled Task</h3>
+      <form id="scheduleForm" onsubmit="addSchedule(event)">
+        <div class="form-row"><label>Task Name</label><input type="text" id="schTask" required /></div>
+        <div class="form-row">
+          <label>Category</label>
+          <select id="schCategory">
+            <option>Engine – Port</option><option>Engine – Starboard</option><option>Engine – Both</option>
+            <option>Generator</option><option>Fuel System</option><option>Cooling System</option>
+            <option>Hull & Bottom</option><option>Electrical</option><option>Plumbing</option>
+            <option>Safety Gear</option><option>Running Gear / Props</option><option>Interior</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Applies to</label>
+          <select id="schEngine">
+            <option value="both">Both main engines</option>
+            <option value="port">Port engine only</option>
+            <option value="stbd">Starboard engine only</option>
+            <option value="genset">Generator</option>
+            <option value="na">Whole boat / Other</option>
+          </select>
+        </div>
+        <div class="engine-row">
+          <div class="form-row"><label>Interval (months)</label><input type="number" id="schMonths" min="0" /></div>
+          <div class="form-row"><label>Interval (hours)</label><input type="number" id="schHours" min="0" step="1" /></div>
+        </div>
+        <div class="engine-row">
+          <div class="form-row"><label>Last done (date)</label><input type="date" id="schLastDate" /></div>
+          <div class="form-row"><label>Last done (hours)</label><input type="number" id="schLastHours" min="0" step="0.1" /></div>
+        </div>
+        <div class="form-row"><label>Notes</label><textarea id="schNotes"></textarea></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeModal('schedule')">Cancel</button>
+          <button type="submit">Add Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Discrepancy Modal -->
+  <div class="modal-overlay" id="modal-discrepancy">
+    <div class="modal">
+      <h3 id="discModalTitle">Add Discrepancy</h3>
+      <form id="discForm" onsubmit="saveDiscrepancy(event)">
+        <input type="hidden" id="discId" />
+        <div class="form-row">
+          <label>Issue / Discrepancy</label>
+          <input type="text" id="discTitle" required placeholder="e.g. Port engine raw-water leak at impeller housing" />
+        </div>
+        <div class="form-row">
+          <label>Description / Details</label>
+          <textarea id="discDesc" placeholder="How found, symptoms, measurements..."></textarea>
+        </div>
+        <div class="engine-row">
+          <div class="form-row">
+            <label>System</label>
+            <select id="discSystem">
+              <option value="port">Port Engine</option>
+              <option value="stbd">Starboard Engine</option>
+              <option value="genset">Generator</option>
+              <option value="fuel">Fuel System</option>
+              <option value="cooling">Cooling</option>
+              <option value="electrical">Electrical</option>
+              <option value="hull">Hull / Bottom</option>
+              <option value="running">Running Gear</option>
+              <option value="safety">Safety</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Severity</label>
+            <select id="discSeverity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="engine-row">
+          <div class="form-row"><label>Date Found</label><input type="date" id="discDateFound" required /></div>
+          <div class="form-row">
+            <label>Status</label>
+            <select id="discStatus">
+              <option value="open">Open</option>
+              <option value="inprogress">In Progress</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Tools needed</label>
+          <textarea id="discTools" placeholder="One per line, e.g.&#10;Socket set&#10;Multimeter&#10;Impeller puller"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Parts needed</label>
+          <textarea id="discParts" placeholder="One per line, e.g.&#10;Raw water impeller&#10;Oil filter&#10;Gasket kit"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Corrective Action Taken</label>
+          <textarea id="discAction" placeholder="What was done to fix it (procedure, who)..."></textarea>
+        </div>
+        <div class="engine-row">
+          <div class="form-row"><label>Date Corrected</label><input type="date" id="discDateCorrected" /></div>
+          <div class="form-row"><label>Corrective action cost ($)</label><input type="number" id="discCost" min="0" step="0.01" placeholder="0.00" /></div>
+        </div>
+        <div class="form-row">
+          <label>Receipt photos</label>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">Take or attach photos of receipts for this discrepancy (up to 6).</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <label class="photo-input-label" style="background:var(--primary);color:#fff;">
+              📷 Take / Add receipt photo
+              <input type="file" id="discPhoto" accept="image/*" capture="environment" multiple class="hidden" onchange="previewDiscPhotos(event)" />
+            </label>
+            <label class="photo-input-label">
+              🖼 Choose from gallery
+              <input type="file" id="discPhotoGallery" accept="image/*" multiple class="hidden" onchange="previewDiscPhotos(event)" />
+            </label>
+          </div>
+          <div class="photo-preview-list" id="discPhotoPreview"></div>
+        </div>
+        <div class="form-row"><label>Notes</label><textarea id="discNotes" placeholder="Follow-up, parts ordered..."></textarea></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeModal('discrepancy')">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'boatMaintenanceTwinDieselGenset_v3';
+
+    // ---------- Photo helpers ----------
+    let pendingLogPhotos = [];
+    let pendingDiscPhotos = [];
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function filesToPhotos(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+      const out = [];
+      for (const f of files.slice(0, 4)) {
+        try {
+          const dataUrl = await compressImage(f, 1000, 0.72);
+          out.push({ name: f.name, data: dataUrl, ts: Date.now() });
+        } catch (e) { console.warn('Photo compress failed', e); }
+      }
+      return out;
+    }
+
+    function renderPhotoPreview(containerId, photos, removeFnName) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = photos.map((p, i) =>
+        '<div class="photo-preview-item">' +
+        '<img class="photo-thumb" src="' + p.data + '" alt="preview" onclick="openLightbox(this.src)" />' +
+        '<button type="button" onclick="' + removeFnName + '(' + i + ')" title="Remove">×</button></div>'
+      ).join('');
+    }
+
+    async function previewLogPhotos(e) {
+      const added = await filesToPhotos(e.target.files);
+      pendingLogPhotos = pendingLogPhotos.concat(added).slice(0, 6);
+      renderPhotoPreview('logPhotoPreview', pendingLogPhotos, 'removeLogPhoto');
+      e.target.value = '';
+    }
+    function removeLogPhoto(i) {
+      pendingLogPhotos.splice(i, 1);
+      renderPhotoPreview('logPhotoPreview', pendingLogPhotos, 'removeLogPhoto');
+    }
+
+    async function previewDiscPhotos(e) {
+      const added = await filesToPhotos(e.target.files);
+      pendingDiscPhotos = pendingDiscPhotos.concat(added).slice(0, 6);
+      renderPhotoPreview('discPhotoPreview', pendingDiscPhotos, 'removeDiscPhoto');
+      e.target.value = '';
+    }
+    function removeDiscPhoto(i) {
+      pendingDiscPhotos.splice(i, 1);
+      renderPhotoPreview('discPhotoPreview', pendingDiscPhotos, 'removeDiscPhoto');
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+      document.getElementById('lightboxImg').src = '';
+    }
+
+    function photoThumbsHtml(photos) {
+      if (!photos || !photos.length) return '';
+      return '<div class="photo-row"><span style="font-size:0.75rem;color:var(--text-muted);width:100%;margin-bottom:2px;">Receipt photos:</span>' + photos.map(p =>
+        '<img class="photo-thumb" src="' + p.data + '" alt="receipt" onclick="openLightbox(this.src)" title="' + escapeHtml(p.name || 'Receipt') + '" />'
+      ).join('') + '</div>';
+    }
+
+
+
+    const CHECKLISTS = [
+      { id: 'predeparture', title: 'Pre-Departure Checklist', desc: 'Before leaving the dock or anchorage', items: [
+        { section: 'Safety & Documents' },
+        { text: 'Life jackets / PFDs accessible and counted' },
+        { text: 'Fire extinguishers charged & accessible' },
+        { text: 'Flares / visual distress signals in date' },
+        { text: 'First-aid kit stocked' },
+        { text: 'VHF radio checked (weather & channel 16)' },
+        { text: 'Navigation lights / horn tested' },
+        { text: 'Registration / documentation onboard' },
+        { section: 'Engine Room & Propulsion' },
+        { text: 'Main engine oil levels (Port & Starboard)' },
+        { text: 'Coolant levels (both engines)' },
+        { text: 'Transmission fluid levels' },
+        { text: 'Fuel levels adequate' },
+        { text: 'Fuel filters / Racors clear of water' },
+        { text: 'Raw-water strainers clean' },
+        { text: 'Belt condition & tension (mains + genset)' },
+        { text: 'No unusual leaks under engines' },
+        { text: 'Seacocks open as required' },
+        { section: 'Generator' },
+        { text: 'Genset oil & coolant levels' },
+        { text: 'Genset raw-water strainer clear' },
+        { text: 'Genset starts and loads cleanly' },
+        { section: 'Systems & Deck' },
+        { text: 'Battery voltage / charge status OK' },
+        { text: 'Bilge pumps auto & manual tested' },
+        { text: 'Thru-hulls / seacocks exercised' },
+        { text: 'Anchor ready / windlass tested' },
+        { text: 'Weather forecast reviewed' },
+        { text: 'Float plan filed / someone notified' }
+      ]},
+      { id: 'posttrip', title: 'Post-Trip / After-Use Checklist', desc: 'After returning to the dock', items: [
+        { section: 'Engines & Generator' },
+        { text: 'Record Port, Starboard & Genset hours' },
+        { text: 'Check for new leaks under engines / genset' },
+        { text: 'Oil level top-up if needed' },
+        { text: 'Raw-water strainers inspected / cleaned' },
+        { text: 'Close unnecessary seacocks' },
+        { section: 'Electrical & Batteries' },
+        { text: 'Shore power connected (if available)' },
+        { text: 'Battery charger / inverter status OK' },
+        { text: 'All non-essential loads switched off' },
+        { section: 'Deck & Interior' },
+        { text: 'Wash down decks, salt residue removed' },
+        { text: 'Bilges checked / pumped if needed' },
+        { text: 'Holding tank level noted' },
+        { text: 'Hatches / ports secured' },
+        { text: 'Lock up / set alarms' },
+        { section: 'Log' },
+        { text: 'Log hours, fuel used, any issues in the app' }
+      ]},
+      { id: 'monthly', title: 'Monthly Systems Check', desc: 'Once-a-month inspection', items: [
+        { section: 'Propulsion' },
+        { text: 'Main engine oil levels & appearance' },
+        { text: 'Coolant levels & condition' },
+        { text: 'Transmission fluid levels' },
+        { text: 'Belt wear / tension (mains + genset)' },
+        { text: 'Look for salt crust, oil, or coolant leaks' },
+        { section: 'Generator' },
+        { text: 'Genset oil level' },
+        { text: 'Genset coolant' },
+        { text: 'Run genset under load 15–30 min (if not used)' },
+        { section: 'Fuel & Cooling' },
+        { text: 'Racor / primary fuel filters – check for water' },
+        { text: 'Raw-water strainers cleaned' },
+        { section: 'Electrical & Safety' },
+        { text: 'Battery terminals clean & tight' },
+        { text: 'Bilge pumps tested' },
+        { text: 'Fire extinguishers gauge check' },
+        { text: 'Smoke / CO detectors tested' }
+      ]},
+      { id: 'haulout', title: 'Haul-Out / Annual Checklist', desc: 'When the boat is out of the water', items: [
+        { section: 'Bottom & Running Gear' },
+        { text: 'Pressure-wash / scrape bottom' },
+        { text: 'Inspect & replace zincs' },
+        { text: 'Propellers cleaned / checked for nicks' },
+        { text: 'Shafts / cutlass bearings inspected' },
+        { text: 'Rudders & steering gear inspected' },
+        { text: 'Thru-hulls & seacocks serviced' },
+        { text: 'Apply antifouling paint' },
+        { section: 'Engines & Generator' },
+        { text: 'Oil & filter change – Port engine' },
+        { text: 'Oil & filter change – Starboard engine' },
+        { text: 'Oil & filter change – Generator' },
+        { text: 'Fuel filters both engines + genset' },
+        { text: 'Raw-water impellers replaced (mains + genset)' },
+        { text: 'Heat exchangers / coolers inspected' },
+        { text: 'Exhaust system & risers inspected' },
+        { section: 'Other Systems' },
+        { text: 'Fresh-water system flushed / sanitized' },
+        { text: 'Battery load test' },
+        { text: 'Update safety gear' },
+        { text: 'Log all work and costs in the app' }
+      ]},
+      { id: 'genset', title: 'Westerbeke Generator Checklist', desc: 'Official Westerbeke diesel genset maintenance schedule', items: [
+        { section: '⚠️ Safety first' },
+        { text: 'Engine stopped — never service while running' },
+        { text: 'Wear eye/hand protection; disconnect battery when servicing electrical' },
+        { section: 'Check each day (before use)' },
+        { text: 'Fuel supply — Diesel No. 2, 45 cetane or higher' },
+        { text: 'Fuel/water separator — check for water and dirt; drain/replace filter if needed' },
+        { text: 'Engine oil level — between MAX and LOW on dipstick' },
+        { text: 'Coolant level — recovery tank; if empty check manifold; add if needed' },
+        { text: 'Drive belts — tension 3/8" to 1/2" deflection; check edges for wear' },
+        { text: 'Electronic governor control (if equipped) — no-load speed / panel as required' },
+        { section: 'Weekly checks' },
+        { text: 'Visual inspection of engine — keep surface clean; dirt/oil hurt cooling' },
+        { text: 'Starting batteries (and house) — electrolyte levels; tight clean connections; no corrosion' },
+        { section: 'Every ~50 hours (or first service)' },
+        { text: 'Engine oil and filter — initial change at 50 hrs, then every 100 hrs' },
+        { text: 'Fuel filter — initial change at 50 hrs, then every 250 hrs' },
+        { text: 'Exhaust system — initial check at 50 hrs, then every 250 hrs (leaks, anti-siphon, carbon/corrosion)' },
+        { text: 'Torque cylinder head hold-down bolts (authorized mechanic) — first 50 hrs, then every 500 hrs' },
+        { text: 'Adjust valve clearances (authorized mechanic) — first 50 hrs, then every 500 hrs' },
+        { section: 'Every ~100 hours' },
+        { text: 'Engine oil and filter change' },
+        { text: 'Generator AC connections — clean, secure, no chafing' },
+        { text: 'Heat exchanger zinc anode — inspect/replace; clear zinc debris' },
+        { text: 'Fuel/water separator element — change every ~200 hours' },
+        { text: 'Engine hoses — hard & tight; replace if soft/spongy; tighten clamps' },
+        { text: 'Electric fuel lift pump — check wiring connections' },
+        { section: 'Every ~250 hours' },
+        { text: 'Fuel filter change' },
+        { text: 'Raw water pump — inspect impeller, gasket, cam, cover, bearings, seals; lubricate on reassembly' },
+        { text: 'DC alternator — charge output; mounting bracket; tighten connections' },
+        { text: 'Exhaust system inspection' },
+        { text: 'Heat exchanger zinc anode' },
+        { section: 'Every ~500 hours' },
+        { text: 'Coolant system — drain, flush, refill with proper antifreeze mix' },
+        { text: 'Starter motor (authorized mechanic) — clean/lubricate; pinion drive' },
+        { text: 'Preheat circuit (authorized mechanic) — solenoid; glow plugs 4–6 ohms; anti-seize on threads' },
+        { text: 'Engine cylinder compression (authorized mechanic)' },
+        { text: 'Torque head bolts & valve clearances as due (authorized mechanic)' },
+        { section: 'Every ~1000 hours / major' },
+        { text: 'Fuel injectors (authorized mechanic) — opening pressure and spray pattern' },
+        { text: 'Heat exchanger — remove; professionally cleaned and pressure tested' },
+        { text: 'Complete review of all 250/500 hr items' },
+        { section: 'Log it' },
+        { text: 'Record genset hours, work performed, parts, and cost in the app' },
+        { text: 'Attach receipt photos to the log or discrepancy entry' }
+      ]},
+
+      { id: 'winterize', title: 'Winterizing Checklist', desc: 'Lay-up for freezing weather / off-season storage', items: [
+        { section: 'Before you start' },
+        { text: 'Record Port, Starboard & Genset hours in the app' },
+        { text: 'Note open discrepancies; finish critical repairs if possible' },
+        { text: 'Gather antifreeze (marine propylene glycol), fogging oil, fuel stabilizer, oil/filters' },
+        { section: 'Fuel system' },
+        { text: 'Top off fuel tanks to reduce condensation' },
+        { text: 'Add fuel stabilizer; run engines/genset so treated fuel reaches filters' },
+        { text: 'Drain water from fuel/water separators (Racors)' },
+        { section: 'Engines & sterndrives / transmissions' },
+        { text: 'Change engine oil & filters (Port & Starboard) while warm' },
+        { text: 'Change transmission / gear lube as required' },
+        { text: 'Fog cylinders per engine manufacturer (if applicable)' },
+        { text: 'Flush raw-water cooling; run non-toxic antifreeze through raw-water circuit until discharge is pink/protected' },
+        { text: 'Drain raw-water strainers and sea strainers' },
+        { text: 'Close seacocks; drain blocks/coolers where specified by manufacturer' },
+        { text: 'Sterndrives: check bellows, change gearcase lube, trim fully down or per manual' },
+        { section: 'Generator' },
+        { text: 'Change genset oil & filter if due' },
+        { text: 'Winterize genset raw-water circuit with antifreeze' },
+        { text: 'Drain strainer; secure seacock' },
+        { section: 'Fresh water, heads & tanks' },
+        { text: 'Drain fresh-water tanks and water heater (power off heater first)' },
+        { text: 'Pump non-toxic antifreeze through all faucets, showers, and washdown' },
+        { text: 'Winterize heads / MSD and holding-tank lines per manufacturer' },
+        { text: 'Empty and rinse holding tank if possible' },
+        { section: 'Bilge, hull & exterior' },
+        { text: 'Pump bilges dry; remove standing water' },
+        { text: 'Add bilge antifreeze if water may remain' },
+        { text: 'Clean hull; note zinc condition for spring' },
+        { text: 'Remove or secure canvas; cover boat with breathable cover/shrink-wrap vents' },
+        { text: 'Prop/rudder clear of bottom if hauled; block boat properly' },
+        { section: 'Electrical & batteries' },
+        { text: 'Disconnect or use maintenance charger on house/start batteries' },
+        { text: 'Clean battery terminals; top distilled water if flooded cells' },
+        { text: 'Shore power off at pedestal if vessel unplugged for storage' },
+        { section: 'Interior & safety' },
+        { text: 'Remove food, open cabinets for ventilation, moisture absorbers as needed' },
+        { text: 'Remove portable electronics / valuables' },
+        { text: 'Leave seacocks labeled and log winterize date in History' }
+      ]},
+      { id: 'unwinterize', title: 'Spring / Un-Winterize Checklist', desc: 'Commission the boat after winter storage', items: [
+        { section: 'Before launch / first start' },
+        { text: 'Inspect hull, thru-hulls, seacocks, hoses, and clamps' },
+        { text: 'Check zincs / anodes; replace if wasted' },
+        { text: 'Inspect bellows, shift cables, steering, and props (nicks, fishing line)' },
+        { text: 'Reinstall raw-water impellers if removed for winter (mains + genset)' },
+        { text: 'Verify strainers clean; open seacocks when ready to launch' },
+        { section: 'Fluids & filters' },
+        { text: 'Check engine oil levels (Port & Starboard)' },
+        { text: 'Check coolant levels; look for winter antifreeze still in raw-water side — flush as needed' },
+        { text: 'Check transmission / drive lube levels' },
+        { text: 'Check genset oil & coolant' },
+        { text: 'Inspect fuel filters/Racors for water; replace if contaminated' },
+        { section: 'Fresh water & plumbing' },
+        { text: 'Flush fresh-water system until antifreeze is gone; sanitize tanks if desired' },
+        { text: 'Refill water heater; restore power only after full of water' },
+        { text: 'Test heads, showers, and bilge pumps (auto & manual)' },
+        { section: 'Electrical' },
+        { text: 'Reconnect batteries; verify charge and clean terminals' },
+        { text: 'Test shore power, charger/inverter, and main breakers' },
+        { text: 'Test navigation lights, horn, bilge alarms, VHF' },
+        { section: 'First start & sea trial prep' },
+        { text: 'Confirm raw-water flow at exhaust after start (mains + genset)' },
+        { text: 'Check for leaks under engines, genset, and at seacocks' },
+        { text: 'Warm up; verify gauges, charging voltage, and idle/shift' },
+        { text: 'Generator: start, load test, confirm cooling discharge' },
+        { text: 'Safety gear aboard and in date (PFDs, extinguishers, flares)' },
+        { text: 'Record hours and any new discrepancies in the app' },
+        { text: 'Log commissioning / un-winterize completion in History' }
+      ]},
+      { id: 'safety', title: 'Safety Gear Inspection', desc: 'Periodic safety equipment check', items: [
+        { section: 'Personal Safety' },
+        { text: 'Life jackets / PFDs – condition & count' },
+        { text: 'Throwable devices' },
+        { section: 'Fire & Emergency' },
+        { text: 'Fire extinguishers – gauge, pin, date' },
+        { text: 'Smoke detectors tested' },
+        { text: 'CO detectors tested' },
+        { section: 'Signaling' },
+        { text: 'Flares in date' },
+        { text: 'VHF radio working' },
+        { text: 'EPIRB / PLB registration & battery date' },
+        { text: 'Navigation lights all working' },
+        { section: 'First Aid' },
+        { text: 'First-aid kit contents & expiry dates' }
+      ]}
+    ];
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      try {
+        const old = localStorage.getItem('boatMaintenanceTwinDieselGenset_v2');
+        if (old) {
+          const d = JSON.parse(old);
+          d.discrepancies = d.discrepancies || [];
+          d.equipment = d.equipment || [];
+          d.boat.uscg = d.boat.uscg || '';
+          d.boat.portSerial = d.boat.portSerial || '';
+          d.boat.stbdSerial = d.boat.stbdSerial || '';
+          d.boat.gensetSerial = d.boat.gensetSerial || '';
+          return d;
+        }
+      } catch (e) {}
+      return {
+        boat: { name:'', type:'', year:'', hull:'', uscg:'', engines:'', genset:'', portSerial:'', stbdSerial:'', gensetSerial:'', portHours:0, stbdHours:0, gensetHours:0, notes:'' },
+        logs: [], schedules: [], checklistProgress: {}, discrepancies: [], equipment: []
+      };
+    }
+
+    function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+    let data = loadData();
+    let activeChecklist = null;
+    let activeChecks = {};
+
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function formatDate(iso) {
+      if (!iso) return '—';
+      return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+    }
+    function daysBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 86400000); }
+    function relevantHours(engine) {
+      if (engine === 'port') return data.boat.portHours || 0;
+      if (engine === 'stbd') return data.boat.stbdHours || 0;
+      if (engine === 'genset') return data.boat.gensetHours || 0;
+      if (engine === 'both') return Math.max(data.boat.portHours || 0, data.boat.stbdHours || 0);
+      return 0;
+    }
+    function statusForSchedule(s) {
+      const now = new Date().toISOString().slice(0, 10);
+      const currentHrs = relevantHours(s.engine || 'both');
+      let overdue = false, soon = false;
+      if (s.months > 0 && s.lastDate) {
+        const next = new Date(s.lastDate); next.setMonth(next.getMonth() + s.months);
+        const daysLeft = daysBetween(now, next.toISOString().slice(0, 10));
+        if (daysLeft < 0) overdue = true; else if (daysLeft <= 30) soon = true;
+      }
+      if (s.hours > 0 && s.lastHours != null) {
+        const hoursLeft = (s.lastHours + s.hours) - currentHrs;
+        if (hoursLeft < 0) overdue = true; else if (hoursLeft <= 25) soon = true;
+      }
+      if (overdue) return { label: 'Overdue', cls: 'overdue' };
+      if (soon) return { label: 'Due Soon', cls: 'soon' };
+      return { label: 'OK', cls: 'ok' };
+    }
+    function engineBadge(eng) {
+      if (eng === 'port') return '<span class="engine-tag port">Port</span>';
+      if (eng === 'stbd') return '<span class="engine-tag stbd">Stbd</span>';
+      if (eng === 'genset') return '<span class="engine-tag genset">Genset</span>';
+      if (eng === 'both') return '<span class="engine-tag both">Both</span>';
+      return '<span class="engine-tag na">Other</span>';
+    }
+    function systemLabel(s) {
+      const map = { port:'Port Engine', stbd:'Starboard Engine', genset:'Generator', fuel:'Fuel System', cooling:'Cooling', electrical:'Electrical', hull:'Hull / Bottom', running:'Running Gear', safety:'Safety', other:'Other' };
+      return map[s] || s;
+    }
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function switchPanel(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+      document.querySelector('.main-tab[data-panel="'+name+'"]').classList.add('active');
+      if (name === 'checklists') renderChecklistHome();
+      if (name === 'schedule') renderSchedules();
+      if (name === 'history') renderHistory();
+      if (name === 'discrepancies') renderDiscrepancies();
+      if (name === 'equipment') renderEquipment();
+      if (name === 'dashboard') { renderBoat(); renderStats(); }
+    }
+
+
+    function backfillDiscHistory() {
+      if (!data.discrepancies || !data.discrepancies.length) return;
+      let changed = false;
+      const engMap = { port:'port', stbd:'stbd', genset:'genset' };
+      for (const d of data.discrepancies) {
+        const hasDiscLog = (data.logs || []).some(l => l.linkedDiscId === d.id && l.category === 'Discrepancy');
+        if (!hasDiscLog) {
+          data.logs.push({
+            id: uid(),
+            task: 'Discrepancy: ' + d.title,
+            category: 'Discrepancy',
+            engine: engMap[d.system] || 'na',
+            date: d.dateFound || new Date().toISOString().slice(0, 10),
+            portHours: null, stbdHours: null, gensetHours: null,
+            cost: null,
+            notes: [d.severity ? 'Severity: ' + d.severity : '', d.description || '', d.notes || ''].filter(Boolean).join(' · '),
+            photos: d.photos || [],
+            linkedDiscId: d.id
+          });
+          changed = true;
+        }
+        if (d.status === 'closed' && d.correctiveAction) {
+          const hasCorrLog = (data.logs || []).some(l => l.linkedDiscId === d.id && l.category === 'Corrective Action');
+          if (!hasCorrLog) {
+            data.logs.push({
+              id: uid(),
+              task: 'Corrective action: ' + d.title,
+              category: 'Corrective Action',
+              engine: engMap[d.system] || 'na',
+              date: d.dateCorrected || d.dateFound || new Date().toISOString().slice(0, 10),
+              portHours: null, stbdHours: null, gensetHours: null,
+              cost: d.cost,
+              notes: d.correctiveAction,
+              photos: d.photos || [],
+              linkedDiscId: d.id
+            });
+            changed = true;
+          }
+        }
+      }
+      if (changed) saveData(data);
+    }
+
+    function renderAll() {
+      renderBoat(); renderStats(); renderSchedules(); renderHistory(); renderChecklistHome(); renderDiscrepancies(); renderEquipment();
+      document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('logPortHours').value = data.boat.portHours || '';
+      document.getElementById('logStbdHours').value = data.boat.stbdHours || '';
+      document.getElementById('logGensetHours').value = data.boat.gensetHours || '';
+    }
+
+    function renderBoat() {
+      const el = document.getElementById('boatSummary');
+      const b = data.boat;
+      if (!b.name) { el.innerHTML = '<p class="empty">No boat details yet. Click “Edit Boat”.</p>'; return; }
+      const portSn = b.portSerial ? escapeHtml(b.portSerial) : '—';
+      const stbdSn = b.stbdSerial ? escapeHtml(b.stbdSerial) : '—';
+      const genSn = b.gensetSerial ? escapeHtml(b.gensetSerial) : '—';
+      el.innerHTML = '<p style="font-size:1.3rem;font-weight:700;margin-bottom:6px;">' + escapeHtml(b.name) + '</p>' +
+        '<p style="color:var(--text-muted);margin-bottom:10px;">' + escapeHtml(b.type || 'Twin Diesel + Genset') + (b.year ? ' · ' + b.year : '') + '</p>' +
+        (b.engines ? '<p style="margin-bottom:4px;font-size:0.9rem;"><strong>Mains:</strong> ' + escapeHtml(b.engines) + '</p>' : '') +
+        (b.genset ? '<p style="margin-bottom:8px;font-size:0.9rem;"><strong>Genset:</strong> ' + escapeHtml(b.genset) + '</p>' : '') +
+        '<div class="hours-grid"><div class="hours-box"><div class="lbl">Port Hours</div><div class="val" style="color:var(--accent);">' + Number(b.portHours).toLocaleString() + '</div></div>' +
+        '<div class="hours-box"><div class="lbl">Starboard Hours</div><div class="val" style="color:var(--warning);">' + Number(b.stbdHours).toLocaleString() + '</div></div>' +
+        '<div class="hours-box"><div class="lbl">Genset Hours</div><div class="val" style="color:var(--genset);">' + Number(b.gensetHours).toLocaleString() + '</div></div></div>' +
+        '<div class="serials">' +
+          '<div class="serial-box"><div class="lbl">Port Serial #</div><div class="val">' + portSn + '</div></div>' +
+          '<div class="serial-box"><div class="lbl">Starboard Serial #</div><div class="val">' + stbdSn + '</div></div>' +
+          '<div class="serial-box"><div class="lbl">Genset Serial #</div><div class="val">' + genSn + '</div></div>' +
+        '</div>' +
+        (b.hull ? '<p style="margin-top:10px;"><strong>Hull ID:</strong> ' + escapeHtml(b.hull) + '</p>' : '') +
+        (b.uscg ? '<p style="margin-top:6px;"><strong>USCG #:</strong> ' + escapeHtml(b.uscg) + '</p>' : '') +
+        (b.notes ? '<p style="margin-top:10px;color:var(--text-muted);font-size:0.9rem;">' + escapeHtml(b.notes) + '</p>' : '');
+    }
+
+    function renderStats() {
+      const logs = data.logs || [];
+      const discs = data.discrepancies || [];
+      const year = new Date().getFullYear();
+      const y = String(year);
+
+      // --- Corrective action costs (from discrepancies — source of truth) ---
+      let corrTotal = 0;
+      let corrYear = 0;
+      for (const d of discs) {
+        const c = Number(d.cost) || 0;
+        if (!c) continue;
+        corrTotal += c;
+        const dy = (d.dateCorrected || d.dateFound || '').slice(0, 4);
+        if (dy === y) corrYear += c;
+      }
+      // Also include Corrective Action log costs that are not linked to a discrepancy
+      for (const l of logs) {
+        if (l.category !== 'Corrective Action') continue;
+        if (l.linkedDiscId) continue; // already counted via discrepancy
+        const c = Number(l.cost) || 0;
+        if (!c) continue;
+        corrTotal += c;
+        if (l.date && l.date.startsWith(y)) corrYear += c;
+      }
+
+      // --- Maintenance / other log costs (exclude Corrective Action to avoid double-count) ---
+      let maintTotal = 0;
+      let maintYear = 0;
+      for (const l of logs) {
+        if (l.category === 'Corrective Action') continue;
+        const c = Number(l.cost) || 0;
+        if (!c) continue;
+        maintTotal += c;
+        if (l.date && l.date.startsWith(y)) maintYear += c;
+      }
+
+      const totalCost = maintTotal + corrTotal;
+      const yearCost = maintYear + corrYear;
+
+      const thisYearJobs = logs.filter(l => l.date && l.date.startsWith(y)).length;
+      const overdue = (data.schedules || []).filter(s => statusForSchedule(s).cls === 'overdue').length;
+      const openDisc = discs.filter(d => d.status !== 'closed').length;
+
+      document.getElementById('stats').innerHTML =
+        '<div class="stat"><div class="value">' + logs.length + '</div><div class="label">Jobs Logged</div></div>' +
+        '<div class="stat"><div class="value">' + thisYearJobs + '</div><div class="label">This Year</div></div>' +
+        '<div class="stat"><div class="value">$' + totalCost.toLocaleString(undefined,{maximumFractionDigits:0}) + '</div><div class="label">Lifetime Spend</div></div>' +
+        '<div class="stat"><div class="value">$' + yearCost.toLocaleString(undefined,{maximumFractionDigits:0}) + '</div><div class="label">Spend ' + year + '</div></div>' +
+        '<div class="stat"><div class="value">$' + corrTotal.toLocaleString(undefined,{maximumFractionDigits:0}) + '</div><div class="label">Corrective Costs</div></div>' +
+        '<div class="stat"><div class="value" style="color:' + (overdue ? 'var(--danger)' : 'var(--accent)') + '">' + overdue + '</div><div class="label">Overdue</div></div>' +
+        '<div class="stat"><div class="value" style="color:' + (openDisc ? 'var(--warning)' : 'var(--accent)') + '">' + openDisc + '</div><div class="label">Open Issues</div></div>';
+    }
+
+    function renderDiscrepancies() {
+      const allDisc = data.discrepancies || [];
+      const totalCost = allDisc.reduce((s, d) => s + (Number(d.cost) || 0), 0);
+      const closedCost = allDisc.filter(d => d.status === 'closed').reduce((s, d) => s + (Number(d.cost) || 0), 0);
+      const summaryEl = document.getElementById('discCostSummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = allDisc.length
+          ? '<strong>Corrective action costs:</strong> $' + totalCost.toFixed(2) + ' total' +
+            (closedCost !== totalCost ? ' · $' + closedCost.toFixed(2) + ' on closed items' : '')
+          : '';
+      }
+      const el = document.getElementById('discrepancyList');
+      let list = [...allDisc];
+      const st = document.getElementById('discFilterStatus').value;
+      const sev = document.getElementById('discFilterSeverity').value;
+      const sys = document.getElementById('discFilterSystem').value;
+      if (st) list = list.filter(d => d.status === st);
+      if (sev) list = list.filter(d => d.severity === sev);
+      if (sys) list = list.filter(d => d.system === sys);
+      const sevOrder = { critical:0, high:1, medium:2, low:3 };
+      const statusOrder = { open:0, inprogress:1, closed:2 };
+      list.sort((a, b) => {
+        const so = statusOrder[a.status] - statusOrder[b.status];
+        if (so !== 0) return so;
+        return (sevOrder[a.severity]||9) - (sevOrder[b.severity]||9) || (b.dateFound||'').localeCompare(a.dateFound||'');
+      });
+      if (!list.length) {
+        el.innerHTML = '<p class="empty">No discrepancies recorded. Add issues found during inspections or operations.</p>';
+        return;
+      }
+      el.innerHTML = list.map(d => {
+        const statusCls = d.status === 'open' ? 'open' : d.status === 'inprogress' ? 'inprogress' : 'closed';
+        const statusLabel = d.status === 'open' ? 'Open' : d.status === 'inprogress' ? 'In Progress' : 'Closed';
+        return '<div class="disc-card ' + (d.status === 'closed' ? 'closed' : '') + '">' +
+          '<div class="disc-header"><div class="disc-title">' + escapeHtml(d.title) + '</div>' +
+          '<div class="actions"><span class="badge ' + d.severity + '">' + d.severity + '</span> ' +
+          '<span class="badge ' + statusCls + '">' + statusLabel + '</span></div></div>' +
+          '<div class="disc-meta">' + systemLabel(d.system) + ' · Found ' + formatDate(d.dateFound) +
+          (d.dateCorrected ? ' · Corrected ' + formatDate(d.dateCorrected) : '') +
+          (d.cost != null && d.cost !== '' ? ' · Cost $' + Number(d.cost).toFixed(2) : '') + '</div>' +
+          (d.description ? '<p style="font-size:0.9rem;margin-bottom:6px;">' + escapeHtml(d.description) + '</p>' : '') +
+          ((d.toolsNeeded || d.partsNeeded) ? '<div class="disc-action" style="background:rgba(14,165,233,0.12);">' +
+            (d.toolsNeeded ? '<div><strong>Tools needed:</strong> ' + escapeHtml(d.toolsNeeded).replace(/\n/g, ', ') + '</div>' : '') +
+            (d.partsNeeded ? '<div style="margin-top:4px;"><strong>Parts needed:</strong> ' + escapeHtml(d.partsNeeded).replace(/\n/g, ', ') + '</div>' : '') +
+            '</div>' : '') +
+          (d.correctiveAction || (d.cost != null && d.cost !== '') ? '<div class="disc-action">' +
+            (d.correctiveAction ? '<div><strong>Corrective action:</strong> ' + escapeHtml(d.correctiveAction) + '</div>' : '') +
+            (d.cost != null && d.cost !== '' ? '<div style="margin-top:6px;"><strong>Cost:</strong> $' + Number(d.cost).toFixed(2) + '</div>' : '') +
+            '</div>' : '') +
+          (d.notes ? '<p style="font-size:0.85rem;color:var(--text-muted);margin-top:8px;">' + escapeHtml(d.notes) + '</p>' : '') +
+          photoThumbsHtml(d.photos) +
+          '<div class="actions" style="margin-top:12px;">' +
+          '<button class="small secondary" onclick="editDiscrepancy(\'' + d.id + '\')">Edit</button> ' +
+          (d.status !== 'closed' ? '<button class="small success" onclick="quickCloseDisc(\'' + d.id + '\')">Mark Closed</button> ' : '') +
+          '<button class="small danger" onclick="deleteDiscrepancy(\'' + d.id + '\')">Delete</button></div></div>';
+      }).join('');
+    }
+
+    function renderSchedules() {
+      const el = document.getElementById('scheduleList');
+      const list = data.schedules || [];
+      if (!list.length) { el.innerHTML = '<p class="empty">No scheduled tasks yet.</p>'; return; }
+      const sorted = [...list].sort((a, b) => {
+        const order = { overdue:0, soon:1, ok:2 };
+        return order[statusForSchedule(a).cls] - order[statusForSchedule(b).cls];
+      });
+      let html = '<table><thead><tr><th>Task</th><th>Applies</th><th>Interval</th><th>Last Done</th><th>Status</th><th></th></tr></thead><tbody>';
+      for (const s of sorted) {
+        const st = statusForSchedule(s);
+        const parts = [];
+        if (s.months > 0) parts.push(s.months + ' mo');
+        if (s.hours > 0) parts.push(s.hours + ' hrs');
+        html += '<tr><td><strong>' + escapeHtml(s.task) + '</strong><div style="font-size:0.8rem;color:var(--text-muted)">' + escapeHtml(s.category) + '</div></td>' +
+          '<td>' + engineBadge(s.engine || 'both') + '</td><td>' + (parts.join(' / ') || '—') + '</td>' +
+          '<td>' + formatDate(s.lastDate) + (s.lastHours != null ? '<br><span style="font-size:0.8rem;color:var(--text-muted)">' + s.lastHours + ' hrs</span>' : '') + '</td>' +
+          '<td><span class="badge ' + st.cls + '">' + st.label + '</span></td>' +
+          '<td class="actions"><button class="small secondary" onclick="markScheduleDone(\'' + s.id + '\')">Done</button> ' +
+          '<button class="small danger" onclick="deleteSchedule(\'' + s.id + '\')">×</button></td></tr>';
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('historyList');
+      let logs = [...(data.logs || [])];
+      const cat = document.getElementById('filterCategory').value;
+      const eng = document.getElementById('filterEngine').value;
+      const q = document.getElementById('filterSearch').value.toLowerCase().trim();
+      if (cat) logs = logs.filter(l => l.category === cat);
+      if (eng) logs = logs.filter(l => (l.engine || 'both') === eng);
+      if (q) logs = logs.filter(l => (l.task||'').toLowerCase().includes(q) || (l.notes||'').toLowerCase().includes(q));
+      logs.sort((a, b) => (b.date||'').localeCompare(a.date||''));
+      if (!logs.length) { el.innerHTML = '<p class="empty">No maintenance records yet.</p>'; return; }
+      let html = '<table><thead><tr><th>Date</th><th>Task</th><th>Applies</th><th>Hours</th><th>Cost</th><th></th></tr></thead><tbody>';
+      for (const l of logs) {
+        const parts = [];
+        if (l.portHours != null) parts.push('P:' + l.portHours);
+        if (l.stbdHours != null) parts.push('S:' + l.stbdHours);
+        if (l.gensetHours != null) parts.push('G:' + l.gensetHours);
+        html += '<tr><td>' + formatDate(l.date) + '</td><td><strong>' + escapeHtml(l.task) + '</strong>' +
+          '<div style="font-size:0.8rem;color:var(--text-muted)">' + escapeHtml(l.category) + '</div>' +
+          (l.notes ? '<div style="font-size:0.8rem;color:var(--text-muted)">' + escapeHtml(l.notes) + '</div>' : '') +
+          photoThumbsHtml(l.photos) + '</td>' +
+          '<td>' + engineBadge(l.engine || 'both') + '</td><td style="font-size:0.85rem;">' + (parts.length ? parts.join(' ') : '—') + '</td>' +
+          '<td>' + (l.cost != null && l.cost !== '' ? '$' + Number(l.cost).toFixed(2) : '—') + '</td>' +
+          '<td><button class="small danger" onclick="deleteLog(\'' + l.id + '\')">×</button></td></tr>';
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    function renderChecklistHome() {
+      document.getElementById('checklistTemplates').innerHTML = CHECKLISTS.map(c => {
+        const total = c.items.filter(i => i.text).length;
+        return '<div class="checklist-card" onclick="openChecklist(\'' + c.id + '\')"><h3>' + escapeHtml(c.title) + '</h3><p>' + escapeHtml(c.desc) + '</p><div class="meta">' + total + ' items</div></div>';
+      }).join('');
+    }
+
+    function openChecklist(id) {
+      activeChecklist = CHECKLISTS.find(c => c.id === id);
+      if (!activeChecklist) return;
+      activeChecks = {};
+      const saved = (data.checklistProgress || {})[id];
+      if (saved) activeChecks = Object.assign({}, saved);
+      document.getElementById('checklistHome').classList.add('hidden');
+      document.getElementById('checklistActive').classList.remove('hidden');
+      document.getElementById('clTitle').textContent = activeChecklist.title;
+      document.getElementById('clDesc').textContent = activeChecklist.desc;
+      renderChecklistItems();
+    }
+
+    function closeChecklist() {
+      if (activeChecklist) {
+        if (!data.checklistProgress) data.checklistProgress = {};
+        data.checklistProgress[activeChecklist.id] = Object.assign({}, activeChecks);
+        saveData(data);
+      }
+      activeChecklist = null;
+      document.getElementById('checklistActive').classList.add('hidden');
+      document.getElementById('checklistHome').classList.remove('hidden');
+    }
+
+    function renderChecklistItems() {
+      let html = '', idx = 0, checked = 0, total = 0;
+      for (const item of activeChecklist.items) {
+        if (item.section) { html += '<div class="cl-section">' + escapeHtml(item.section) + '</div>'; continue; }
+        total++;
+        const key = 'i' + idx;
+        const isDone = !!activeChecks[key];
+        if (isDone) checked++;
+        html += '<div class="cl-item ' + (isDone ? 'done' : '') + '"><input type="checkbox" id="cl-' + key + '" ' + (isDone ? 'checked' : '') + ' onchange="toggleCheck(\'' + key + '\')" /><label for="cl-' + key + '">' + escapeHtml(item.text) + '</label></div>';
+        idx++;
+      }
+      document.getElementById('clItems').innerHTML = html;
+      document.getElementById('clCount').textContent = checked + ' / ' + total + ' complete';
+      document.getElementById('clProgressBar').style.width = (total ? Math.round((checked / total) * 100) : 0) + '%';
+    }
+
+    function toggleCheck(key) {
+      activeChecks[key] = !activeChecks[key];
+      if (activeChecklist) {
+        if (!data.checklistProgress) data.checklistProgress = {};
+        data.checklistProgress[activeChecklist.id] = Object.assign({}, activeChecks);
+        saveData(data);
+      }
+      renderChecklistItems();
+    }
+
+    function completeChecklist() {
+      if (!activeChecklist) return;
+      const total = activeChecklist.items.filter(i => i.text).length;
+      const checked = Object.values(activeChecks).filter(Boolean).length;
+      if (checked < total && !confirm('Only ' + checked + ' of ' + total + ' items checked. Still mark complete?')) return;
+      data.logs.push({
+        id: uid(), task: activeChecklist.title + ' completed', category: 'Checklist', engine: 'na',
+        date: new Date().toISOString().slice(0, 10),
+        portHours: data.boat.portHours || null, stbdHours: data.boat.stbdHours || null, gensetHours: data.boat.gensetHours || null,
+        cost: null, notes: checked + '/' + total + ' items checked'
+      });
+      if (data.checklistProgress) delete data.checklistProgress[activeChecklist.id];
+      activeChecks = {};
+      saveData(data);
+      alert('Checklist logged to History.');
+      closeChecklist();
+      renderStats(); renderHistory();
+    }
+
+    function openModal(name) {
+      try {
+      if (name === 'profile') {
+        const b = data.boat || {};
+        document.getElementById('boatName').value = b.name || '';
+        document.getElementById('boatType').value = b.type || '';
+        document.getElementById('boatYear').value = b.year || '';
+        document.getElementById('boatHull').value = b.hull || '';
+        document.getElementById('boatUscg').value = b.uscg || '';
+        document.getElementById('boatEngines').value = b.engines || '';
+        document.getElementById('boatPortSerial').value = b.portSerial || '';
+        document.getElementById('boatStbdSerial').value = b.stbdSerial || '';
+        document.getElementById('boatGenset').value = b.genset || '';
+        document.getElementById('boatGensetSerial').value = b.gensetSerial || '';
+        document.getElementById('boatPortHours').value = (b.portHours != null && b.portHours !== '') ? b.portHours : 0;
+        document.getElementById('boatStbdHours').value = (b.stbdHours != null && b.stbdHours !== '') ? b.stbdHours : 0;
+        document.getElementById('boatGensetHours').value = (b.gensetHours != null && b.gensetHours !== '') ? b.gensetHours : 0;
+        document.getElementById('boatNotes').value = b.notes || '';
+      }
+      if (name === 'schedule') {
+        document.getElementById('scheduleForm').reset();
+        document.getElementById('schLastDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('schLastHours').value = Math.max(data.boat.portHours || 0, data.boat.stbdHours || 0);
+      }
+      if (name === 'discrepancy') {
+        document.getElementById('discModalTitle').textContent = 'Add Discrepancy';
+        document.getElementById('discForm').reset();
+        document.getElementById('discId').value = '';
+        document.getElementById('discDateFound').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('discStatus').value = 'open';
+        document.getElementById('discSeverity').value = 'medium';
+        pendingDiscPhotos = [];
+        renderPhotoPreview('discPhotoPreview', pendingDiscPhotos, 'removeDiscPhoto');
+      }
+      if (name === 'equipment') {
+        document.getElementById('equipModalTitle').textContent = 'Add Equipment';
+        document.getElementById('equipForm').reset();
+        document.getElementById('equipId').value = '';
+        document.getElementById('equipCategory').value = 'Other';
+      }
+      if (name === 'import') {
+        const paste = document.getElementById('importPaste');
+        const fileInput = document.getElementById('importFile');
+        const check = document.getElementById('importConfirmCheck');
+        if (paste) paste.value = '';
+        if (fileInput) fileInput.value = '';
+        if (check) check.checked = false;
+        setImportStatus('', false);
+      }
+      const modal = document.getElementById('modal-' + name);
+        if (!modal) { alert('Form not found: ' + name); return; }
+        modal.classList.add('open');
+      } catch (err) { console.error(err); alert('Could not open form: ' + err.message); }
+    }
+
+    function closeModal(name) { document.getElementById('modal-' + name).classList.remove('open'); }
+
+    document.querySelectorAll('.modal-overlay').forEach(el => {
+      el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+    });
+
+    function saveProfile(e) {
+      e.preventDefault();
+      data.boat = {
+        name: document.getElementById('boatName').value.trim(),
+        type: document.getElementById('boatType').value.trim(),
+        year: document.getElementById('boatYear').value,
+        hull: document.getElementById('boatHull').value.trim(),
+        uscg: document.getElementById('boatUscg').value.trim(),
+        engines: document.getElementById('boatEngines').value.trim(),
+        portSerial: document.getElementById('boatPortSerial').value.trim(),
+        stbdSerial: document.getElementById('boatStbdSerial').value.trim(),
+        genset: document.getElementById('boatGenset').value.trim(),
+        gensetSerial: document.getElementById('boatGensetSerial').value.trim(),
+        portHours: parseFloat(document.getElementById('boatPortHours').value) || 0,
+        stbdHours: parseFloat(document.getElementById('boatStbdHours').value) || 0,
+        gensetHours: parseFloat(document.getElementById('boatGensetHours').value) || 0,
+        notes: document.getElementById('boatNotes').value.trim()
+      };
+      saveData(data); closeModal('profile'); renderAll();
+    }
+
+    function addLog(e) {
+      e.preventDefault();
+      const portH = document.getElementById('logPortHours').value;
+      const stbdH = document.getElementById('logStbdHours').value;
+      const genH = document.getElementById('logGensetHours').value;
+      const cost = document.getElementById('logCost').value;
+      const entry = {
+        id: uid(),
+        task: document.getElementById('logTask').value.trim(),
+        category: document.getElementById('logCategory').value,
+        engine: document.getElementById('logEngine').value,
+        date: document.getElementById('logDate').value,
+        portHours: portH !== '' ? parseFloat(portH) : null,
+        stbdHours: stbdH !== '' ? parseFloat(stbdH) : null,
+        gensetHours: genH !== '' ? parseFloat(genH) : null,
+        cost: cost !== '' ? parseFloat(cost) : null,
+        notes: document.getElementById('logNotes').value.trim(),
+        photos: pendingLogPhotos.slice()
+      };
+      data.logs.push(entry);
+      pendingLogPhotos = [];
+      renderPhotoPreview('logPhotoPreview', pendingLogPhotos, 'removeLogPhoto');
+      if (entry.portHours != null && entry.portHours > (data.boat.portHours || 0)) data.boat.portHours = entry.portHours;
+      if (entry.stbdHours != null && entry.stbdHours > (data.boat.stbdHours || 0)) data.boat.stbdHours = entry.stbdHours;
+      if (entry.gensetHours != null && entry.gensetHours > (data.boat.gensetHours || 0)) data.boat.gensetHours = entry.gensetHours;
+      saveData(data);
+      document.getElementById('logForm').reset();
+      document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('logPortHours').value = data.boat.portHours || '';
+      document.getElementById('logStbdHours').value = data.boat.stbdHours || '';
+      document.getElementById('logGensetHours').value = data.boat.gensetHours || '';
+      renderAll();
+    }
+
+    function addSchedule(e) {
+      e.preventDefault();
+      const months = parseInt(document.getElementById('schMonths').value) || 0;
+      const hours = parseInt(document.getElementById('schHours').value) || 0;
+      if (months === 0 && hours === 0) { alert('Set at least a months or hours interval.'); return; }
+      data.schedules.push({
+        id: uid(),
+        task: document.getElementById('schTask').value.trim(),
+        category: document.getElementById('schCategory').value,
+        engine: document.getElementById('schEngine').value,
+        months, hours,
+        lastDate: document.getElementById('schLastDate').value || null,
+        lastHours: document.getElementById('schLastHours').value !== '' ? parseFloat(document.getElementById('schLastHours').value) : null,
+        notes: document.getElementById('schNotes').value.trim()
+      });
+      saveData(data); closeModal('schedule'); renderAll();
+    }
+
+    function addQuickSchedule(type) {
+      const now = new Date().toISOString().slice(0, 10);
+      const maxMain = Math.max(data.boat.portHours || 0, data.boat.stbdHours || 0);
+      const genHrs = data.boat.gensetHours || 0;
+      const presets = {
+        oil: { task:'Oil & filter change (main engines)', category:'Engine – Both', engine:'both', months:6, hours:100, lastHours:maxMain, notes:'Both main engines' },
+        gensetOil: { task:'Westerbeke genset oil & filter', category:'Generator', engine:'genset', months:12, hours:100, lastHours:genHrs, notes:'Initial at 50 hrs, then every 100 hrs (Westerbeke)' },
+        gensetFuel: { task:'Westerbeke genset fuel filter', category:'Generator', engine:'genset', months:12, hours:250, lastHours:genHrs, notes:'Initial at 50 hrs, then every 250 hrs' },
+        gensetZinc: { task:'Genset heat exchanger zinc anode', category:'Generator', engine:'genset', months:6, hours:100, lastHours:genHrs, notes:'Inspect/replace; clear zinc debris' },
+        gensetImpeller: { task:'Genset raw water pump / impeller', category:'Generator', engine:'genset', months:12, hours:250, lastHours:genHrs, notes:'Inspect impeller, gasket, cam, cover, bearings, seals' },
+        gensetCoolant: { task:'Genset coolant drain/flush/refill', category:'Generator', engine:'genset', months:24, hours:500, lastHours:genHrs, notes:'Appropriate antifreeze mix' },
+        gensetHoses: { task:'Genset engine hoses inspection', category:'Generator', engine:'genset', months:12, hours:100, lastHours:genHrs, notes:'Replace if soft/spongy; tighten clamps' },
+        zincs: { task:'Zinc anodes inspection/replacement', category:'Hull & Bottom', engine:'na', months:6, hours:0, lastHours:null, notes:'Shaft, rudder, hull' },
+        impellers: { task:'Raw water impeller replacement', category:'Cooling System', engine:'both', months:12, hours:200, lastHours:maxMain, notes:'Mains + genset if due' },
+        fuel: { task:'Fuel filter change', category:'Fuel System', engine:'both', months:6, hours:100, lastHours:maxMain, notes:'Mains and genset' },
+        bottom: { task:'Bottom paint / haul-out', category:'Hull & Bottom', engine:'na', months:12, hours:0, lastHours:null, notes:'Antifouling' }
+      };
+      const p = presets[type]; if (!p) return;
+      data.schedules.push({ id: uid(), lastDate: now, ...p });
+      saveData(data); renderAll();
+    }
+
+    function markScheduleDone(id) {
+      const s = data.schedules.find(x => x.id === id); if (!s) return;
+      data.logs.push({
+        id: uid(), task: s.task + ' (scheduled)', category: s.category, engine: s.engine || 'both',
+        date: new Date().toISOString().slice(0, 10),
+        portHours: data.boat.portHours || null, stbdHours: data.boat.stbdHours || null, gensetHours: data.boat.gensetHours || null,
+        cost: null, notes: s.notes || ''
+      });
+      s.lastDate = new Date().toISOString().slice(0, 10);
+      s.lastHours = relevantHours(s.engine || 'both');
+      saveData(data); renderAll();
+    }
+
+    function deleteSchedule(id) {
+      if (!confirm('Delete this scheduled task?')) return;
+      data.schedules = data.schedules.filter(x => x.id !== id);
+      saveData(data); renderAll();
+    }
+
+    function deleteLog(id) {
+      if (!confirm('Delete this log entry?')) return;
+      data.logs = data.logs.filter(x => x.id !== id);
+      saveData(data); renderAll();
+    }
+
+
+    function parseListLines(text) {
+      if (!text) return [];
+      return String(text).split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function showPartsToolsReport() {
+      const box = document.getElementById('partsToolsReport');
+      if (!box) return;
+      if (box.style.display === 'block' && box.innerHTML) {
+        box.style.display = 'none';
+        return;
+      }
+      const openOnly = true;
+      let list = [...(data.discrepancies || [])];
+      // Prefer open + in progress for shopping list; include all if none open
+      let active = list.filter(d => d.status !== 'closed');
+      if (!active.length) active = list;
+
+      const partsMap = {}; // part -> [{title, status, id}]
+      const toolsMap = {};
+      for (const d of active) {
+        for (const p of parseListLines(d.partsNeeded)) {
+          if (!partsMap[p]) partsMap[p] = [];
+          partsMap[p].push(d);
+        }
+        for (const t of parseListLines(d.toolsNeeded)) {
+          if (!toolsMap[t]) toolsMap[t] = [];
+          toolsMap[t].push(d);
+        }
+      }
+      const partNames = Object.keys(partsMap).sort((a,b) => a.localeCompare(b));
+      const toolNames = Object.keys(toolsMap).sort((a,b) => a.localeCompare(b));
+
+      let html = '<div class="card" style="border:1px solid var(--primary);margin:0;">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">';
+      html += '<h3 style="margin:0;">🧰 Parts &amp; Tools Report</h3>';
+      html += '<div style="display:flex;gap:8px;flex-wrap:wrap;">';
+      html += '<button type="button" class="small secondary" onclick="exportPartsToolsCSV()">Export CSV</button>';
+      html += '<button type="button" class="small secondary" onclick="printPartsToolsReport()">Print</button>';
+      html += '<button type="button" class="small secondary" onclick="document.getElementById(\'partsToolsReport\').style.display=\'none\'">Hide</button>';
+      html += '</div></div>';
+      html += '<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">';
+      html += active.length === list.length && list.every(d => d.status === 'closed')
+        ? 'Showing all discrepancies (none open).'
+        : 'Showing open &amp; in-progress discrepancies only.';
+      html += '</p>';
+
+      if (!partNames.length && !toolNames.length) {
+        html += '<p class="empty">No tools or parts listed yet. Edit a discrepancy and fill in Tools needed / Parts needed.</p>';
+      } else {
+        html += '<div class="grid" style="margin-bottom:0;">';
+        html += '<div><h4 style="margin-bottom:8px;color:var(--accent);">Parts needed (' + partNames.length + ')</h4>';
+        if (!partNames.length) html += '<p class="empty">None</p>';
+        else {
+          html += '<ul style="padding-left:18px;">';
+          for (const p of partNames) {
+            const refs = partsMap[p].map(d => escapeHtml(d.title || 'Untitled')).join('; ');
+            html += '<li style="margin-bottom:8px;"><strong>' + escapeHtml(p) + '</strong>';
+            html += '<div style="font-size:0.8rem;color:var(--text-muted);">For: ' + refs + '</div></li>';
+          }
+          html += '</ul>';
+        }
+        html += '</div><div><h4 style="margin-bottom:8px;color:var(--primary);">Tools needed (' + toolNames.length + ')</h4>';
+        if (!toolNames.length) html += '<p class="empty">None</p>';
+        else {
+          html += '<ul style="padding-left:18px;">';
+          for (const t of toolNames) {
+            const refs = toolsMap[t].map(d => escapeHtml(d.title || 'Untitled')).join('; ');
+            html += '<li style="margin-bottom:8px;"><strong>' + escapeHtml(t) + '</strong>';
+            html += '<div style="font-size:0.8rem;color:var(--text-muted);">For: ' + refs + '</div></li>';
+          }
+          html += '</ul>';
+        }
+        html += '</div></div>';
+
+        // By discrepancy breakdown
+        html += '<h4 style="margin:16px 0 8px;">By discrepancy</h4>';
+        html += '<table><thead><tr><th>Issue</th><th>Status</th><th>Parts</th><th>Tools</th></tr></thead><tbody>';
+        for (const d of active) {
+          if (!d.partsNeeded && !d.toolsNeeded) continue;
+          const st = d.status === 'open' ? 'Open' : d.status === 'inprogress' ? 'In Progress' : 'Closed';
+          html += '<tr><td>' + escapeHtml(d.title || '') + '</td><td>' + st + '</td>';
+          html += '<td>' + escapeHtml(d.partsNeeded || '—').replace(/\n/g, '<br>') + '</td>';
+          html += '<td>' + escapeHtml(d.toolsNeeded || '—').replace(/\n/g, '<br>') + '</td></tr>';
+        }
+        html += '</tbody></table>';
+      }
+      html += '</div>';
+      box.innerHTML = html;
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function exportPartsToolsCSV() {
+      let list = (data.discrepancies || []).filter(d => d.status !== 'closed');
+      if (!list.length) list = [...(data.discrepancies || [])];
+      const rows = [['Type', 'Item', 'Discrepancy', 'Status', 'System', 'Severity']];
+      for (const d of list) {
+        for (const p of parseListLines(d.partsNeeded)) {
+          rows.push(['Part', p, d.title || '', d.status || '', d.system || '', d.severity || '']);
+        }
+        for (const t of parseListLines(d.toolsNeeded)) {
+          rows.push(['Tool', t, d.title || '', d.status || '', d.system || '', d.severity || '']);
+        }
+      }
+      if (rows.length === 1) {
+        alert('No tools or parts to export.');
+        return;
+      }
+      downloadCSV('boat-parts-tools-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+    }
+
+    function printPartsToolsReport() {
+      const box = document.getElementById('partsToolsReport');
+      if (!box || box.style.display === 'none') showPartsToolsReport();
+      const w = window.open('', '_blank');
+      if (!w) { alert('Allow pop-ups to print the report.'); return; }
+      w.document.write('<html><head><title>Parts & Tools Report</title>');
+      w.document.write('<style>body{font-family:system-ui,sans-serif;padding:24px;color:#111;} h3,h4{margin-top:1.2em;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top;} ul{padding-left:20px;}</style>');
+      w.document.write('</head><body>');
+      w.document.write('<h2>Parts &amp; Tools Needed</h2>');
+      w.document.write('<p>Generated ' + new Date().toLocaleString() + '</p>');
+      const clone = box.cloneNode(true);
+      // strip buttons from print
+      clone.querySelectorAll('button').forEach(b => b.remove());
+      w.document.write(clone.innerHTML);
+      w.document.write('</body></html>');
+      w.document.close();
+      w.focus();
+      setTimeout(function() { w.print(); }, 300);
+    }
+
+
+    function saveDiscrepancy(e) {
+      e.preventDefault();
+      const id = document.getElementById('discId').value;
+      const entry = {
+        id: id || uid(),
+        title: document.getElementById('discTitle').value.trim(),
+        description: document.getElementById('discDesc').value.trim(),
+        system: document.getElementById('discSystem').value,
+        severity: document.getElementById('discSeverity').value,
+        dateFound: document.getElementById('discDateFound').value,
+        status: document.getElementById('discStatus').value,
+        toolsNeeded: document.getElementById('discTools').value.trim(),
+        partsNeeded: document.getElementById('discParts').value.trim(),
+        correctiveAction: document.getElementById('discAction').value.trim(),
+        dateCorrected: document.getElementById('discDateCorrected').value || null,
+        cost: document.getElementById('discCost').value !== '' ? parseFloat(document.getElementById('discCost').value) : null,
+        notes: document.getElementById('discNotes').value.trim(),
+        photos: (id && data.discrepancies.find(x => x.id === id) && data.discrepancies.find(x => x.id === id).photos)
+          ? data.discrepancies.find(x => x.id === id).photos.concat(pendingDiscPhotos).slice(0, 8)
+          : pendingDiscPhotos.slice()
+      };
+      pendingDiscPhotos = [];
+      renderPhotoPreview('discPhotoPreview', pendingDiscPhotos, 'removeDiscPhoto');
+      if (entry.status === 'closed' && entry.correctiveAction && !entry.dateCorrected) {
+        entry.dateCorrected = new Date().toISOString().slice(0, 10);
+      }
+      if (!data.discrepancies) data.discrepancies = [];
+      const idx = data.discrepancies.findIndex(x => x.id === entry.id);
+      const isNew = idx < 0;
+      const prev = isNew ? null : data.discrepancies[idx];
+      if (idx >= 0) data.discrepancies[idx] = entry; else data.discrepancies.push(entry);
+
+      const engMap = { port:'port', stbd:'stbd', genset:'genset' };
+      const logEngine = engMap[entry.system] || 'na';
+
+      // New discrepancy -> history
+      if (isNew) {
+        data.logs.push({
+          id: uid(),
+          task: 'Discrepancy: ' + entry.title,
+          category: 'Discrepancy',
+          engine: logEngine,
+          date: entry.dateFound || new Date().toISOString().slice(0, 10),
+          portHours: data.boat.portHours || null,
+          stbdHours: data.boat.stbdHours || null,
+          gensetHours: data.boat.gensetHours || null,
+          cost: null,
+          notes: [entry.severity ? 'Severity: ' + entry.severity : '', entry.description || '', entry.notes || ''].filter(Boolean).join(' · '),
+          photos: entry.photos || [],
+          linkedDiscId: entry.id
+        });
+      }
+
+      // Closed with corrective action (new close or first time corrective action recorded while closed)
+      const justClosed = entry.status === 'closed' && (!prev || prev.status !== 'closed');
+      const actionAddedWhileClosed = entry.status === 'closed' && entry.correctiveAction &&
+        prev && prev.status === 'closed' && !prev.correctiveAction && entry.correctiveAction;
+      if (justClosed || actionAddedWhileClosed) {
+        // Avoid duplicate corrective log for same disc if one already exists from quickClose
+        const alreadyLogged = (data.logs || []).some(l =>
+          l.linkedDiscId === entry.id && l.category === 'Corrective Action'
+        );
+        if (!alreadyLogged) {
+          data.logs.push({
+            id: uid(),
+            task: 'Corrective action: ' + entry.title,
+            category: 'Corrective Action',
+            engine: logEngine,
+            date: entry.dateCorrected || new Date().toISOString().slice(0, 10),
+            portHours: data.boat.portHours || null,
+            stbdHours: data.boat.stbdHours || null,
+            gensetHours: data.boat.gensetHours || null,
+            cost: entry.cost,
+            notes: entry.correctiveAction || '',
+            photos: entry.photos || [],
+            linkedDiscId: entry.id
+          });
+        } else {
+          // Update existing corrective log cost/notes if present
+          const existing = data.logs.find(l => l.linkedDiscId === entry.id && l.category === 'Corrective Action');
+          if (existing) {
+            if (entry.cost != null) existing.cost = entry.cost;
+            if (entry.correctiveAction) existing.notes = entry.correctiveAction;
+            if (entry.dateCorrected) existing.date = entry.dateCorrected;
+          }
+        }
+      }
+
+
+      // Always sync cost/notes to linked Corrective Action history entry if present
+      if (entry.correctiveAction || entry.cost != null) {
+        const linked = (data.logs || []).find(l => l.linkedDiscId === entry.id && l.category === 'Corrective Action');
+        if (linked) {
+          if (entry.cost != null) linked.cost = entry.cost;
+          if (entry.correctiveAction) linked.notes = entry.correctiveAction;
+          if (entry.dateCorrected) linked.date = entry.dateCorrected;
+        }
+      }
+
+      saveData(data); closeModal('discrepancy'); renderDiscrepancies(); renderStats(); renderHistory();
+    }
+
+    function editDiscrepancy(id) {
+      const d = data.discrepancies.find(x => x.id === id); if (!d) return;
+      document.getElementById('discModalTitle').textContent = 'Edit Discrepancy';
+      document.getElementById('discId').value = d.id;
+      document.getElementById('discTitle').value = d.title || '';
+      document.getElementById('discDesc').value = d.description || '';
+      document.getElementById('discSystem').value = d.system || 'other';
+      document.getElementById('discSeverity').value = d.severity || 'medium';
+      document.getElementById('discDateFound').value = d.dateFound || '';
+      document.getElementById('discStatus').value = d.status || 'open';
+      document.getElementById('discTools').value = d.toolsNeeded || '';
+      document.getElementById('discParts').value = d.partsNeeded || '';
+      document.getElementById('discAction').value = d.correctiveAction || '';
+      document.getElementById('discDateCorrected').value = d.dateCorrected || '';
+      document.getElementById('discCost').value = d.cost != null ? d.cost : '';
+      document.getElementById('discNotes').value = d.notes || '';
+      pendingDiscPhotos = [];
+      renderPhotoPreview('discPhotoPreview', pendingDiscPhotos, 'removeDiscPhoto');
+      const prev = document.getElementById('discPhotoPreview');
+      if (prev && d.photos && d.photos.length) {
+        prev.innerHTML = '<p style="font-size:0.8rem;color:var(--text-muted);width:100%;">Existing photos kept. Add more below:</p>' +
+          d.photos.map(p => '<img class="photo-thumb" src="' + p.data + '" onclick="openLightbox(this.src)" />').join('');
+      }
+      document.getElementById('modal-discrepancy').classList.add('open');
+    }
+
+    function quickCloseDisc(id) {
+      const d = data.discrepancies.find(x => x.id === id); if (!d) return;
+      if (!d.correctiveAction) {
+        const action = prompt('Enter corrective action taken:');
+        if (action === null) return;
+        d.correctiveAction = action.trim();
+      }
+      if (d.cost == null || d.cost === '') {
+        const costStr = prompt('Cost of corrective action ($). Leave blank if none:', '');
+        if (costStr === null) return;
+        const trimmed = String(costStr).trim().replace(/[$,]/g, '');
+        if (trimmed !== '') {
+          const n = parseFloat(trimmed);
+          if (!isNaN(n)) d.cost = n;
+        }
+      }
+      d.status = 'closed';
+      if (!d.dateCorrected) d.dateCorrected = new Date().toISOString().slice(0, 10);
+      const alreadyLogged = (data.logs || []).some(l =>
+        l.linkedDiscId === d.id && l.category === 'Corrective Action'
+      );
+      if (!alreadyLogged) {
+        data.logs.push({
+          id: uid(),
+          task: 'Corrective action: ' + d.title,
+          category: 'Corrective Action',
+          engine: d.system === 'port' ? 'port' : d.system === 'stbd' ? 'stbd' : d.system === 'genset' ? 'genset' : 'na',
+          date: d.dateCorrected,
+          portHours: data.boat.portHours || null, stbdHours: data.boat.stbdHours || null, gensetHours: data.boat.gensetHours || null,
+          cost: d.cost, notes: d.correctiveAction,
+          linkedDiscId: d.id
+        });
+      }
+      saveData(data); renderDiscrepancies(); renderStats(); renderHistory();
+    }
+
+    function deleteDiscrepancy(id) {
+      if (!confirm('Delete this discrepancy?')) return;
+      data.discrepancies = data.discrepancies.filter(x => x.id !== id);
+      saveData(data); renderDiscrepancies(); renderStats();
+    }
+
+
+    function renderEquipment() {
+      if (!data.equipment) data.equipment = [];
+      const el = document.getElementById('equipmentList');
+      if (!el) return;
+      let list = [...data.equipment];
+      const cat = (document.getElementById('equipFilterCategory') || {}).value || '';
+      const q = ((document.getElementById('equipSearch') || {}).value || '').toLowerCase().trim();
+      if (cat) list = list.filter(e => e.category === cat);
+      if (q) {
+        list = list.filter(e =>
+          [e.name, e.make, e.model, e.serial, e.location, e.notes, e.category]
+            .join(' ').toLowerCase().includes(q)
+        );
+      }
+      list.sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || ''));
+      if (!list.length) {
+        el.innerHTML = '<p class="empty">No equipment recorded yet. Add engines, generator, pumps, electronics, and other gear with make, model, serial, and location.</p>';
+        return;
+      }
+      el.innerHTML = list.map(e =>
+        '<div class="disc-card">' +
+          '<div class="disc-header"><div class="disc-title">' + escapeHtml(e.name || 'Untitled') + '</div>' +
+          '<div class="actions"><span class="badge medium">' + escapeHtml(e.category || 'Other') + '</span></div></div>' +
+          '<div class="disc-meta">' +
+            (e.make || e.model ? '<strong>' + escapeHtml([e.make, e.model].filter(Boolean).join(' ')) + '</strong>' : '') +
+            (e.serial ? ' · S/N: ' + escapeHtml(e.serial) : '') +
+          '</div>' +
+          (e.location ? '<p style="font-size:0.9rem;margin:6px 0;"><strong>Location:</strong> ' + escapeHtml(e.location) + '</p>' : '') +
+          (e.notes ? '<p style="font-size:0.85rem;color:var(--text-muted);">' + escapeHtml(e.notes) + '</p>' : '') +
+          '<div class="actions" style="margin-top:10px;">' +
+          '<button class="small secondary" onclick="editEquipment(\'' + e.id + '\')">Edit</button> ' +
+          '<button class="small danger" onclick="deleteEquipment(\'' + e.id + '\')">Delete</button></div></div>'
+      ).join('');
+    }
+
+    function saveEquipment(ev) {
+      ev.preventDefault();
+      if (!data.equipment) data.equipment = [];
+      const id = document.getElementById('equipId').value;
+      const entry = {
+        id: id || uid(),
+        name: document.getElementById('equipName').value.trim(),
+        category: document.getElementById('equipCategory').value,
+        make: document.getElementById('equipMake').value.trim(),
+        model: document.getElementById('equipModel').value.trim(),
+        serial: document.getElementById('equipSerial').value.trim(),
+        location: document.getElementById('equipLocation').value.trim(),
+        notes: document.getElementById('equipNotes').value.trim()
+      };
+      const idx = data.equipment.findIndex(x => x.id === entry.id);
+      if (idx >= 0) data.equipment[idx] = entry; else data.equipment.push(entry);
+      saveData(data);
+      closeModal('equipment');
+      renderEquipment();
+    }
+
+    function editEquipment(id) {
+      const e = (data.equipment || []).find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('equipModalTitle').textContent = 'Edit Equipment';
+      document.getElementById('equipId').value = e.id;
+      document.getElementById('equipName').value = e.name || '';
+      document.getElementById('equipCategory').value = e.category || 'Other';
+      document.getElementById('equipMake').value = e.make || '';
+      document.getElementById('equipModel').value = e.model || '';
+      document.getElementById('equipSerial').value = e.serial || '';
+      document.getElementById('equipLocation').value = e.location || '';
+      document.getElementById('equipNotes').value = e.notes || '';
+      document.getElementById('modal-equipment').classList.add('open');
+    }
+
+    function deleteEquipment(id) {
+      if (!confirm('Delete this equipment record?')) return;
+      data.equipment = (data.equipment || []).filter(x => x.id !== id);
+      saveData(data);
+      renderEquipment();
+    }
+
+
+    function printMaintenanceReport() {
+      const b = data.boat || {};
+      const logs = [...(data.logs || [])].sort((a, c) => (c.date || '').localeCompare(a.date || ''));
+      const discs = [...(data.discrepancies || [])];
+      const openDisc = discs.filter(d => d.status !== 'closed');
+      const closedDisc = discs.filter(d => d.status === 'closed');
+      const equip = [...(data.equipment || [])].sort((a, c) => (a.category || '').localeCompare(c.category || '') || (a.name || '').localeCompare(c.name || ''));
+      const schedules = data.schedules || [];
+      const genDate = new Date().toLocaleString();
+
+      function esc(s) {
+        if (s == null || s === '') return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+      function money(n) {
+        if (n == null || n === '') return '—';
+        return '$' + Number(n).toFixed(2);
+      }
+      function lines(t) {
+        if (!t) return '—';
+        return esc(t).replace(/\n/g, '<br>');
+      }
+
+      let body = '';
+      body += '<h1>Boat Maintenance Report</h1>';
+      body += '<p class="meta">Generated ' + esc(genDate) + ' · Keep with permanent vessel records</p>';
+
+      // Vessel
+      body += '<h2>1. Vessel Identification</h2>';
+      body += '<table class="kv">';
+      body += '<tr><th>Name</th><td>' + esc(b.name || '—') + '</td></tr>';
+      body += '<tr><th>Make / Model</th><td>' + esc(b.type || '—') + '</td></tr>';
+      body += '<tr><th>Year</th><td>' + esc(b.year || '—') + '</td></tr>';
+      body += '<tr><th>Hull ID / Registration</th><td>' + esc(b.hull || '—') + '</td></tr>';
+      body += '<tr><th>USCG Number</th><td>' + esc(b.uscg || '—') + '</td></tr>';
+      body += '<tr><th>Main Engines</th><td>' + esc(b.engines || '—') + '</td></tr>';
+      body += '<tr><th>Port Serial</th><td>' + esc(b.portSerial || '—') + '</td></tr>';
+      body += '<tr><th>Starboard Serial</th><td>' + esc(b.stbdSerial || '—') + '</td></tr>';
+      body += '<tr><th>Generator</th><td>' + esc(b.genset || '—') + '</td></tr>';
+      body += '<tr><th>Genset Serial</th><td>' + esc(b.gensetSerial || '—') + '</td></tr>';
+      body += '<tr><th>Port Hours</th><td>' + (b.portHours != null ? Number(b.portHours).toLocaleString() : '—') + '</td></tr>';
+      body += '<tr><th>Starboard Hours</th><td>' + (b.stbdHours != null ? Number(b.stbdHours).toLocaleString() : '—') + '</td></tr>';
+      body += '<tr><th>Genset Hours</th><td>' + (b.gensetHours != null ? Number(b.gensetHours).toLocaleString() : '—') + '</td></tr>';
+      if (b.notes) body += '<tr><th>Notes</th><td>' + lines(b.notes) + '</td></tr>';
+      body += '</table>';
+
+      // Equipment
+      body += '<h2>2. Equipment Inventory</h2>';
+      if (!equip.length) {
+        body += '<p>No equipment records.</p>';
+      } else {
+        body += '<table><thead><tr><th>Name</th><th>Category</th><th>Make</th><th>Model</th><th>Serial</th><th>Location</th></tr></thead><tbody>';
+        for (const e of equip) {
+          body += '<tr><td>' + esc(e.name) + '</td><td>' + esc(e.category) + '</td><td>' + esc(e.make) + '</td><td>' + esc(e.model) + '</td><td>' + esc(e.serial) + '</td><td>' + esc(e.location) + '</td></tr>';
+        }
+        body += '</tbody></table>';
+      }
+
+      // Open discrepancies
+      body += '<h2>3. Open / In-Progress Discrepancies</h2>';
+      if (!openDisc.length) {
+        body += '<p>None open.</p>';
+      } else {
+        for (const d of openDisc) {
+          const st = d.status === 'inprogress' ? 'In Progress' : 'Open';
+          body += '<div class="block">';
+          body += '<h3>' + esc(d.title || 'Untitled') + ' <span class="badge">' + st + ' · ' + esc(d.severity || '') + '</span></h3>';
+          body += '<p><strong>System:</strong> ' + esc(d.system || '—') + ' · <strong>Found:</strong> ' + esc(d.dateFound || '—') + '</p>';
+          if (d.description) body += '<p>' + lines(d.description) + '</p>';
+          if (d.toolsNeeded) body += '<p><strong>Tools needed:</strong><br>' + lines(d.toolsNeeded) + '</p>';
+          if (d.partsNeeded) body += '<p><strong>Parts needed:</strong><br>' + lines(d.partsNeeded) + '</p>';
+          if (d.correctiveAction) body += '<p><strong>Corrective action:</strong> ' + lines(d.correctiveAction) + '</p>';
+          if (d.cost != null && d.cost !== '') body += '<p><strong>Cost:</strong> ' + money(d.cost) + '</p>';
+          if (d.notes) body += '<p><strong>Notes:</strong> ' + lines(d.notes) + '</p>';
+          body += '</div>';
+        }
+      }
+
+      // Closed discrepancies (summary)
+      body += '<h2>4. Closed Discrepancies (history)</h2>';
+      if (!closedDisc.length) {
+        body += '<p>None recorded.</p>';
+      } else {
+        body += '<table><thead><tr><th>Title</th><th>Found</th><th>Corrected</th><th>Cost</th><th>Corrective Action</th></tr></thead><tbody>';
+        const sorted = closedDisc.slice().sort((a, c) => (c.dateCorrected || c.dateFound || '').localeCompare(a.dateCorrected || a.dateFound || ''));
+        for (const d of sorted) {
+          body += '<tr><td>' + esc(d.title) + '</td><td>' + esc(d.dateFound) + '</td><td>' + esc(d.dateCorrected) + '</td><td>' + money(d.cost) + '</td><td>' + esc(d.correctiveAction || '') + '</td></tr>';
+        }
+        body += '</tbody></table>';
+      }
+
+      // Parts & tools shopping summary from open
+      const partsMap = {}, toolsMap = {};
+      function parseList(text) {
+        if (!text) return [];
+        return String(text).split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      }
+      for (const d of openDisc) {
+        for (const p of parseList(d.partsNeeded)) { if (!partsMap[p]) partsMap[p] = []; partsMap[p].push(d.title || ''); }
+        for (const t of parseList(d.toolsNeeded)) { if (!toolsMap[t]) toolsMap[t] = []; toolsMap[t].push(d.title || ''); }
+      }
+      body += '<h2>5. Parts &amp; Tools Still Needed (open items)</h2>';
+      const pn = Object.keys(partsMap).sort();
+      const tn = Object.keys(toolsMap).sort();
+      if (!pn.length && !tn.length) {
+        body += '<p>No open parts or tools listed.</p>';
+      } else {
+        body += '<div class="cols"><div><h3>Parts</h3><ul>';
+        for (const p of pn) body += '<li><strong>' + esc(p) + '</strong> — ' + esc(partsMap[p].join('; ')) + '</li>';
+        if (!pn.length) body += '<li>None</li>';
+        body += '</ul></div><div><h3>Tools</h3><ul>';
+        for (const t of tn) body += '<li><strong>' + esc(t) + '</strong> — ' + esc(toolsMap[t].join('; ')) + '</li>';
+        if (!tn.length) body += '<li>None</li>';
+        body += '</ul></div></div>';
+      }
+
+      // Maintenance log
+      body += '<h2>6. Maintenance History</h2>';
+      if (!logs.length) {
+        body += '<p>No log entries.</p>';
+      } else {
+        body += '<table><thead><tr><th>Date</th><th>Task</th><th>Category</th><th>Hours (P/S/G)</th><th>Cost</th><th>Notes</th></tr></thead><tbody>';
+        for (const l of logs) {
+          const hrs = [];
+          if (l.portHours != null) hrs.push('P:' + l.portHours);
+          if (l.stbdHours != null) hrs.push('S:' + l.stbdHours);
+          if (l.gensetHours != null) hrs.push('G:' + l.gensetHours);
+          body += '<tr><td>' + esc(l.date) + '</td><td>' + esc(l.task) + '</td><td>' + esc(l.category) + '</td><td>' + esc(hrs.join(' ') || '—') + '</td><td>' + money(l.cost) + '</td><td>' + esc(l.notes || '') + '</td></tr>';
+        }
+        body += '</tbody></table>';
+      }
+
+      // Schedules
+      body += '<h2>7. Scheduled Maintenance</h2>';
+      if (!schedules.length) {
+        body += '<p>No schedules defined.</p>';
+      } else {
+        body += '<table><thead><tr><th>Task</th><th>Applies</th><th>Interval</th><th>Last Done</th><th>Status</th></tr></thead><tbody>';
+        for (const s of schedules) {
+          let st = 'OK';
+          try { st = statusForSchedule(s).label; } catch (e) {}
+          const iv = [];
+          if (s.months) iv.push(s.months + ' mo');
+          if (s.hours) iv.push(s.hours + ' hrs');
+          body += '<tr><td>' + esc(s.task) + '</td><td>' + esc(s.engine || '') + '</td><td>' + esc(iv.join(' / ') || '—') + '</td><td>' + esc(s.lastDate || '') + (s.lastHours != null ? ' @ ' + s.lastHours + 'h' : '') + '</td><td>' + esc(st) + '</td></tr>';
+        }
+        body += '</tbody></table>';
+      }
+
+      body += '<p class="footer">End of report · ' + esc(b.name || 'Vessel') + ' · File in permanent maintenance log</p>';
+
+      const w = window.open('', '_blank');
+      if (!w) {
+        alert('Allow pop-ups to open the printable report.');
+        return;
+      }
+      w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Maintenance Report — ' + esc(b.name || 'Vessel') + '</title>');
+      w.document.write('<style>');
+      w.document.write('@page { margin: 0.6in; }');
+      w.document.write('body { font-family: Georgia, "Times New Roman", serif; color: #111; font-size: 11pt; line-height: 1.4; max-width: 8.5in; margin: 0 auto; padding: 16px; }');
+      w.document.write('h1 { font-size: 18pt; margin: 0 0 4px; border-bottom: 2px solid #111; padding-bottom: 6px; }');
+      w.document.write('h2 { font-size: 13pt; margin: 22px 0 8px; border-bottom: 1px solid #999; padding-bottom: 3px; page-break-after: avoid; }');
+      w.document.write('h3 { font-size: 11pt; margin: 10px 0 4px; }');
+      w.document.write('.meta, .footer { color: #444; font-size: 9pt; }');
+      w.document.write('.footer { margin-top: 28px; border-top: 1px solid #ccc; padding-top: 8px; }');
+      w.document.write('table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 10pt; }');
+      w.document.write('th, td { border: 1px solid #bbb; padding: 5px 7px; text-align: left; vertical-align: top; }');
+      w.document.write('th { background: #eee; font-weight: 600; }');
+      w.document.write('table.kv th { width: 28%; background: #f3f3f3; }');
+      w.document.write('.block { border: 1px solid #ccc; padding: 8px 10px; margin: 8px 0; page-break-inside: avoid; }');
+      w.document.write('.badge { font-size: 9pt; font-weight: normal; color: #444; }');
+      w.document.write('.cols { display: flex; gap: 24px; } .cols > div { flex: 1; }');
+      w.document.write('ul { margin: 4px 0; padding-left: 18px; }');
+      w.document.write('@media print { body { padding: 0; } .noprint { display: none; } }');
+      w.document.write('</style></head><body>');
+      w.document.write('<p class="noprint" style="background:#e8f4fc;padding:10px;border-radius:6px;font-family:system-ui,sans-serif;font-size:14px;">');
+      w.document.write('Review below, then use <strong>Print</strong> (Ctrl/Cmd+P) or Save as PDF. Close this tab when done.</p>');
+      w.document.write(body);
+      w.document.write('<script>setTimeout(function(){ try { window.print(); } catch(e) {} }, 400);<\/script>');
+      w.document.write('</body></html>');
+      w.document.close();
+    }
+
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'boat-maintenance-' + new Date().toISOString().slice(0,10) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvEscape(val) {
+      if (val == null || val === '') return '';
+      const s = String(val);
+      if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    function downloadCSV(filename, rows) {
+      const bom = '\uFEFF';
+      const csv = bom + rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const date = new Date().toISOString().slice(0, 10);
+      const b = data.boat || {};
+
+      // --- Boat profile (single-row sheet style as first section via separate small file approach:
+      // we produce one combined multi-section CSV or multiple files. Multiple is clearer. ---
+      // Boat summary
+      downloadCSV('boat-profile-' + date + '.csv', [
+        ['Field', 'Value'],
+        ['Boat Name', b.name || ''],
+        ['Type / Model', b.type || ''],
+        ['Year', b.year || ''],
+        ['Hull ID', b.hull || ''],
+        ['US Coast Guard Number', b.uscg || ''],
+        ['Main Engines', b.engines || ''],
+        ['Port Serial', b.portSerial || ''],
+        ['Starboard Serial', b.stbdSerial || ''],
+        ['Generator', b.genset || ''],
+        ['Genset Serial', b.gensetSerial || ''],
+        ['Port Hours', b.portHours != null ? b.portHours : ''],
+        ['Starboard Hours', b.stbdHours != null ? b.stbdHours : ''],
+        ['Genset Hours', b.gensetHours != null ? b.gensetHours : ''],
+        ['Notes', b.notes || '']
+      ]);
+
+      // Maintenance log
+      const logRows = [
+        ['Date', 'Task', 'Category', 'Applies To', 'Port Hours', 'Stbd Hours', 'Genset Hours', 'Cost', 'Notes']
+      ];
+      (data.logs || []).slice().sort((a, c) => (c.date || '').localeCompare(a.date || '')).forEach(l => {
+        logRows.push([
+          l.date || '',
+          l.task || '',
+          l.category || '',
+          l.engine || '',
+          l.portHours != null ? l.portHours : '',
+          l.stbdHours != null ? l.stbdHours : '',
+          l.gensetHours != null ? l.gensetHours : '',
+          l.cost != null ? l.cost : '',
+          l.notes || ''
+        ]);
+      });
+      downloadCSV('boat-maintenance-log-' + date + '.csv', logRows);
+
+      // Schedules
+      const schRows = [
+        ['Task', 'Category', 'Applies To', 'Interval Months', 'Interval Hours', 'Last Date', 'Last Hours', 'Notes']
+      ];
+      (data.schedules || []).forEach(s => {
+        schRows.push([
+          s.task || '',
+          s.category || '',
+          s.engine || '',
+          s.months != null ? s.months : '',
+          s.hours != null ? s.hours : '',
+          s.lastDate || '',
+          s.lastHours != null ? s.lastHours : '',
+          s.notes || ''
+        ]);
+      });
+      downloadCSV('boat-schedules-' + date + '.csv', schRows);
+
+      // Discrepancies
+      const discRows = [
+        ['Title', 'Description', 'System', 'Severity', 'Date Found', 'Status', 'Tools Needed', 'Parts Needed', 'Corrective Action', 'Date Corrected', 'Cost', 'Notes']
+      ];
+      (data.discrepancies || []).forEach(d => {
+        discRows.push([
+          d.title || '',
+          d.description || '',
+          d.system || '',
+          d.severity || '',
+          d.dateFound || '',
+          d.status || '',
+          d.toolsNeeded || '',
+          d.partsNeeded || '',
+          d.correctiveAction || '',
+          d.dateCorrected || '',
+          d.cost != null ? d.cost : '',
+          d.notes || ''
+        ]);
+      });
+      downloadCSV('boat-discrepancies-' + date + '.csv', discRows);
+
+      const equipRows = [
+        ['Name', 'Category', 'Make', 'Model', 'Serial Number', 'Location', 'Notes']
+      ];
+      (data.equipment || []).forEach(e => {
+        equipRows.push([
+          e.name || '',
+          e.category || '',
+          e.make || '',
+          e.model || '',
+          e.serial || '',
+          e.location || '',
+          e.notes || ''
+        ]);
+      });
+      downloadCSV('boat-equipment-' + date + '.csv', equipRows);
+
+
+      alert('CSV files downloaded:\n• boat-profile\n• boat-maintenance-log\n• boat-schedules\n• boat-discrepancies\n• boat-equipment');
+    }
+
+    function setImportStatus(msg, isError) {
+      const el = document.getElementById('importStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = isError ? 'var(--danger)' : 'var(--accent)';
+    }
+
+    function onImportFileChosen(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      setImportStatus('Selected: ' + file.name + ' — check the box, then tap Import Data.', false);
+    }
+
+    function normalizeImported(imported) {
+      if (!imported || typeof imported !== 'object') throw new Error('File is not a valid backup object.');
+      if (!imported.boat || typeof imported.boat !== 'object') throw new Error('Backup is missing boat profile.');
+      if (!Array.isArray(imported.logs)) throw new Error('Backup is missing maintenance log.');
+      if (!imported.discrepancies) imported.discrepancies = [];
+      if (!imported.equipment) imported.equipment = [];
+      if (!imported.schedules) imported.schedules = [];
+      if (!imported.checklistProgress) imported.checklistProgress = {};
+      if (imported.boat.uscg == null) imported.boat.uscg = '';
+      if (imported.boat.portSerial == null) imported.boat.portSerial = '';
+      if (imported.boat.stbdSerial == null) imported.boat.stbdSerial = '';
+      if (imported.boat.gensetSerial == null) imported.boat.gensetSerial = '';
+      if (imported.boat.gensetHours == null) imported.boat.gensetHours = 0;
+      if (imported.boat.portHours == null) imported.boat.portHours = 0;
+      if (imported.boat.stbdHours == null) imported.boat.stbdHours = 0;
+      return imported;
+    }
+
+    function applyImport(imported) {
+      data = normalizeImported(imported);
+      try { saveData(data); } catch (err) {
+        setImportStatus('Could not save data (storage full?). Try exporting without photos or free space.', true);
+        return;
+      }
+      try { backfillDiscHistory(); } catch (e) {}
+      renderAll();
+      setImportStatus('Import successful. Data is on this device.', false);
+      const check = document.getElementById('importConfirmCheck');
+      if (check) check.checked = false;
+      setTimeout(function() { closeModal('import'); }, 800);
+    }
+
+    function runImport() {
+      setImportStatus('Working...', false);
+      const check = document.getElementById('importConfirmCheck');
+      if (!check || !check.checked) {
+        setImportStatus('Check the box to confirm you want to replace data on this device.', true);
+        return;
+      }
+      const paste = (document.getElementById('importPaste') || {}).value || '';
+      const fileInput = document.getElementById('importFile');
+      const file = fileInput && fileInput.files && fileInput.files[0];
+
+      const doParse = (text) => {
+        try {
+          const textTrim = String(text || '').replace(/^\uFEFF/, '').trim();
+          if (!textTrim) {
+            setImportStatus('No data found. Choose a file or paste JSON.', true);
+            return;
+          }
+          if (textTrim.charAt(0) !== '{') {
+            setImportStatus('This does not look like a JSON backup. Use Export JSON (not CSV).', true);
+            return;
+          }
+          let imported;
+          try {
+            imported = JSON.parse(textTrim);
+          } catch (parseErr) {
+            setImportStatus('Could not parse JSON. Copy the entire file (starts with { ).', true);
+            return;
+          }
+          applyImport(imported);
+        } catch (err) {
+          setImportStatus(err.message || 'Import failed.', true);
+        }
+      };
+
+      if (paste.trim()) {
+        doParse(paste);
+        return;
+      }
+      if (file) {
+        const reader = new FileReader();
+        reader.onerror = function() {
+          setImportStatus('Could not read that file. Open the JSON, copy all text, and paste it above.', true);
+        };
+        reader.onload = function() { doParse(reader.result); };
+        try {
+          reader.readAsText(file);
+        } catch (err) {
+          setImportStatus('File access blocked. Paste the JSON text instead.', true);
+        }
+        return;
+      }
+      setImportStatus('Choose a .json file or paste the backup text first.', true);
+    }
+
+    function importData(e) {
+      onImportFileChosen(e);
+    }
+
+    backfillDiscHistory();
+    renderAll();
+  </script>
+
+
+
+  <!-- Equipment Modal -->
+  <div class="modal-overlay" id="modal-equipment">
+    <div class="modal">
+      <h3 id="equipModalTitle">Add Equipment</h3>
+      <form id="equipForm" onsubmit="saveEquipment(event)">
+        <input type="hidden" id="equipId" value="" />
+        <div class="form-row">
+          <label>Name / Description</label>
+          <input type="text" id="equipName" required placeholder="e.g. Port main engine, Bilge pump, VHF radio" />
+        </div>
+        <div class="form-row">
+          <label>Category</label>
+          <select id="equipCategory">
+            <option>Propulsion</option>
+            <option>Generator</option>
+            <option>Electrical</option>
+            <option>Pumps</option>
+            <option>Navigation / Electronics</option>
+            <option>Safety</option>
+            <option>HVAC / Refrigeration</option>
+            <option>Plumbing</option>
+            <option>Deck / Rigging</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="engine-row">
+          <div class="form-row"><label>Make</label><input type="text" id="equipMake" placeholder="e.g. Volvo Penta, Westerbeke" /></div>
+          <div class="form-row"><label>Model</label><input type="text" id="equipModel" placeholder="e.g. D6-370, 12.6 kW" /></div>
+        </div>
+        <div class="form-row">
+          <label>Serial number</label>
+          <input type="text" id="equipSerial" placeholder="Serial / unit number" />
+        </div>
+        <div class="form-row">
+          <label>Location</label>
+          <input type="text" id="equipLocation" placeholder="e.g. Engine room port side, Lazarette, Helm" />
+        </div>
+        <div class="form-row">
+          <label>Notes</label>
+          <textarea id="equipNotes" placeholder="Install date, spare parts, warranty, etc."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeModal('equipment')">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal-overlay" id="modal-import">
+    <div class="modal">
+      <h3>Import Backup</h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:14px;">
+        On a phone: download the <strong>.json</strong> backup from Drive first, then choose it below —
+        or paste the file contents into the box.
+      </p>
+      <div class="form-row">
+        <label>Choose backup file (.json)</label>
+        <input type="file" id="importFile" accept=".json,application/json,text/plain,*/*" style="padding:10px;" onchange="onImportFileChosen(event)" />
+      </div>
+      <div class="form-row">
+        <label>Or paste JSON backup here</label>
+        <textarea id="importPaste" placeholder='Should start with { and include "boat" and "logs"...' style="min-height:120px;font-family:monospace;font-size:0.8rem;"></textarea>
+      </div>
+      <div class="form-row" style="flex-direction:row;align-items:flex-start;gap:10px;">
+        <input type="checkbox" id="importConfirmCheck" style="width:20px;height:20px;margin-top:2px;flex-shrink:0;" />
+        <label for="importConfirmCheck" style="color:var(--text);font-size:0.9rem;cursor:pointer;">
+          I understand this will <strong>replace all data on this device</strong> with the backup.
+        </label>
+      </div>
+      <p id="importStatus" style="font-size:0.85rem;color:var(--text-muted);min-height:1.2em;"></p>
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeModal('import')">Close</button>
+        <button type="button" onclick="runImport()">Import Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">Close</button>
+    <img id="lightboxImg" src="" alt="Receipt" />
+  </div>
+</body>
+</html>
